@@ -1,0 +1,13 @@
+{
+  "main_module": "worker.mjs",
+  "compatibility_date": "2025-10-01",
+  "bindings": [
+    {
+      "name": "GAME",
+      "type": "durable_object_namespace",
+      "class_name": "Party"
+    }
+  ],
+  "keep_bindings": ["secret_text"],
+  "migrations": { "new_tag": "v1", "new_sqlite_classes": ["Party"] }
+}

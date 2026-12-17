@@ -1,0 +1,24 @@
+{
+  "name": "promptionary",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "dev": "node dev.js",
+    "runner": "node runner.js",
+    "build": "node build.js",
+    "deploy": "node deploy.js"
+  },
+  "dependencies": {
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@fontsource/fredoka": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
+    "miniflare": "^4.20260730.0",
+    "prettier": "^3.10.3"
+  },
+  "engines": {
+    "node": ">=24.2.0"
+  }
+}

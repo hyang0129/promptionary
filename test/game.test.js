@@ -1,0 +1,123 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { Miniflare } from "miniflare";
+import { options } from "../dev.js";
+import { generate, runOne, client } from "../runner.js";
+import { cards } from "../cards.js";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import sharp from "sharp";
+
+test("100 unique cards", () => {
+  assert.equal(cards.length, 100);
+  assert.equal(new Set(cards.map((q) => q.trim().toLowerCase())).size, 100);
+  assert.ok(cards.every((q) => q.length <= 140 && q.endsWith("?")));
+});
+
+test("private Codex jobs, locked ballots, three rounds and rematch", async (t) => {
+  const mf = new Miniflare(options);
+  t.after(() => mf.dispose());
+  const url = String(await mf.ready);
+  const call = async (path, body = {}) => {
+    const res = await fetch(url + "api/" + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return res.ok ? res.json() : res.status;
+  };
+  const vm = client(url, "local-runner");
+  assert.equal(await call("vm/claim"), 403);
+  await vm("ping");
+  assert.equal(await call("create", { auto: true, name: "Me" }), 400);
+  const host = await call("create", {
+    auto: true,
+    key: "local-host",
+    name: "A",
+  });
+  const join = (name) => call("join", { code: host.code, name });
+  const players = [host, await join("B"), await join("C")];
+  assert.equal(await call("start", players[1]), 400);
+  const seen = new Set();
+  for (let i = 0; i < 4; i++) {
+    const s = await call("start", { ...host, question: "injected" });
+    assert.ok(cards.includes(s.question));
+    assert.ok(!seen.has(s.question));
+    seen.add(s.question);
+    if (i === 3) {
+      assert.equal(s.players[0].score, 0);
+      break;
+    }
+    const ids = [];
+    for (const p of players) {
+      const data = { ...p, round: s.round, prompt: "secret" };
+      ids.push((await call("submit", data)).mine);
+      assert.equal(await call("submit", data), 400);
+    }
+    for (let j = 0; j < 3; j++) {
+      assert.equal(
+        await runOne(vm, async (job) => {
+          assert.ok(job.deadline - Date.now() <= 120000);
+          assert.equal(job.prompt, "secret");
+          return "/9j/AA==";
+        }),
+        true,
+      );
+    }
+    assert.equal(await vm("claim"), null);
+    await assert.rejects(vm("result", { id: ids[0] }), /410/);
+    const state = await call("state", host);
+    assert.equal(state.phase, "vote");
+    assert.equal(JSON.stringify(state).includes("secret"), false);
+    assert.equal(JSON.stringify(state).includes(players[1].token), false);
+    assert.equal(await call("vote", { ...host, id: ids[0] }), 400);
+    for (const [j, p] of players.entries()) {
+      const v = await call("vote", { ...p, id: ids[(j + 1) % 3] });
+      if (j === 2) {
+        assert.equal(v.phase, "results");
+        assert.equal(v.entries[0].prompt, "secret");
+        assert.equal(v.players[0].score, 100 * (i + 1));
+      }
+      assert.equal(await call("vote", { ...p, id: ids[(j + 1) % 3] }), 400);
+    }
+  }
+});
+
+test("Codex CLI isolation, image conversion and hard cutoff", async (t) => {
+  const home = await mkdtemp(join(tmpdir(), "runner-test-"));
+  t.after(() => rm(home, { recursive: true, force: true }));
+  const binary = join(home, "fake");
+  await sharp({
+    create: { width: 10, height: 10, channels: 3, background: "#ff0000" },
+  })
+    .png()
+    .toFile(join(home, "fixture.png"));
+  await writeFile(
+    binary,
+    `#!/bin/sh
+set -e
+test -z "${"$"}RUNNER_SECRET"
+test -z "${"$"}OPENAI_API_KEY"
+cat >/dev/null
+id=11111111-1111-1111-1111-111111111111
+dir="$CODEX_HOME/generated_images/$id"
+mkdir -p "$dir"
+cp "$CODEX_HOME/fixture.png" "$dir/one.png"
+echo '{"type":"thread.started","thread_id":"11111111-1111-1111-1111-111111111111"}'
+`,
+    { mode: 0o700 },
+  );
+  const result = await generate(
+    { deadline: Date.now() + 10000 },
+    { home, binary },
+  );
+  assert.ok(result.startsWith("/9j/"));
+  await writeFile(binary, "#!/bin/sh\nsleep 30\n");
+  const start = Date.now();
+  await assert.rejects(
+    generate({ deadline: start + 2200 }, { home, binary }),
+    /timeout/,
+  );
+  assert.ok(Date.now() - start < 2000);
+});

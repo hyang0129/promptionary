@@ -1,0 +1,338 @@
+import { DurableObject } from "cloudflare:workers";
+import { cards } from "./cards.js";
+import { home } from "./page.js";
+
+const json = (data) =>
+  Response.json(data, { headers: { "Cache-Control": "no-store" } });
+const reject = (message, status = 400) => {
+  throw new Response(JSON.stringify({ error: message }), { status });
+};
+const id = () => crypto.randomUUID();
+const shuffle = (list) => {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+};
+const clean = (s, n) => (typeof s === "string" ? s.trim().slice(0, n) : "");
+const ttl = 3 * 3600000;
+export default {
+  async fetch(req, env) {
+    const { pathname, origin } = new URL(req.url);
+    if (req.method === "GET" && pathname === "/")
+      return new Response(home, {
+        headers: {
+          "content-type": "text/html;charset=utf-8",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "no-referrer",
+          "Content-Security-Policy":
+            "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+        },
+      });
+    if (req.method !== "POST" || !pathname.startsWith("/api/"))
+      return new Response("Not found", { status: 404 });
+    if (req.headers.get("Origin") && req.headers.get("Origin") !== origin)
+      return new Response(null, { status: 403 });
+    if (!req.headers.get("content-type")?.startsWith("application/json"))
+      return new Response(null, { status: 415 });
+    if (
+      pathname.startsWith("/api/vm/") &&
+      (!env.RUNNER_SECRET ||
+        req.headers.get("authorization") !== "Bearer " + env.RUNNER_SECRET)
+    )
+      return new Response(null, { status: 403 });
+    return env.GAME.getByName("party-v1").fetch(req);
+  },
+};
+export class Party extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = (q, ...args) => ctx.storage.sql.exec(q, ...args).toArray();
+    this.sql(
+      "CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY,data TEXT,expires INTEGER)",
+    );
+    this.sql(
+      "CREATE TABLE IF NOT EXISTS pictures(id TEXT PRIMARY KEY,room TEXT,body BLOB)",
+    );
+    this.sql(
+      "CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,room TEXT,deadline INTEGER,claimed INTEGER)",
+    );
+    this.sql(
+      "CREATE TABLE IF NOT EXISTS limits(ip TEXT PRIMARY KEY,until INTEGER,n INTEGER)",
+    );
+    this.online = 0;
+  }
+  async alarm() {
+    const now = Date.now();
+    this.sql("DELETE FROM rooms WHERE expires<=?", now);
+    this.sql("DELETE FROM jobs WHERE deadline<=?", now);
+    this.sql("DELETE FROM pictures WHERE room NOT IN (SELECT code FROM rooms)");
+    this.sql("DELETE FROM limits WHERE until<=?", now);
+    if (this.sql("SELECT 1 FROM rooms LIMIT 1").length)
+      await this.ctx.storage.setAlarm(now + 600000);
+  }
+  async fetch(req) {
+    try {
+      const action = new URL(req.url).pathname.slice(5);
+      if (action === "create" && (await this.ctx.storage.getAlarm()) === null)
+        await this.ctx.storage.setAlarm(Date.now() + 600000);
+      const max = ["upload", "vm/result"].includes(action) ? 990000 : 2048;
+      if (Number(req.headers.get("content-length") || Infinity) > max)
+        reject("Request too large", 413);
+      const b = await req.json().catch(() => null);
+      if (!b || typeof b !== "object") reject("Invalid request");
+      return this.ctx.storage.transactionSync(() => this.act(action, b, req));
+    } catch (e) {
+      if (e instanceof Response) return e;
+      throw e;
+    }
+  }
+  load(code) {
+    const row = this.sql(
+      "SELECT data FROM rooms WHERE code=? AND expires>?",
+      code,
+      Date.now(),
+    )[0];
+    if (!row) reject("Room not found. Check your code.", 404);
+    return JSON.parse(row.data);
+  }
+  save(r) {
+    this.sql(
+      "INSERT OR REPLACE INTO rooms VALUES(?,?,?)",
+      r.code,
+      JSON.stringify(r),
+      r.expires,
+    );
+  }
+  advance(r, now) {
+    const p = r.players;
+    if (r.phase === "write" && (now >= r.until || p.every((x) => x.job))) {
+      r.phase = "render";
+      r.until = Math.max(now, ...p.map((x) => x.deadline || 0));
+    }
+    for (const x of p)
+      if (x.status === "waiting" && now >= x.deadline) x.status = "timeout";
+    if (r.phase === "render" && !p.some((x) => x.status === "waiting")) {
+      r.order = shuffle(
+        p.filter((x) => x.status === "ready").map((x) => x.job),
+      );
+      r.phase = r.order.length >= 2 ? "vote" : "retry";
+      r.until = r.phase === "vote" ? now + 45000 : 0;
+    }
+    if (r.phase === "vote" && (now >= r.until || p.every((x) => x.vote))) {
+      for (const x of p) {
+        x.votes = p.filter((v) => v.vote && v.vote === x.job).length;
+        x.score += 100 * x.votes;
+      }
+      r.phase = "results";
+      r.until = 0;
+    }
+  }
+  image(job, code, data) {
+    if (
+      typeof data !== "string" ||
+      !data.startsWith("/9j/") ||
+      data.length > 960000
+    )
+      reject("Use a smaller JPEG.");
+    let buf;
+    try {
+      buf = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    } catch {
+      reject("Invalid image");
+    }
+    this.sql("INSERT INTO pictures VALUES(?,?,?)", job, code, buf.buffer);
+  }
+  act(a, b, req) {
+    const now = Date.now();
+    if (a === "vm/ping") {
+      this.online = now;
+      return json({ ok: true });
+    }
+    if (a === "vm/claim") {
+      this.online = now;
+      const job = this.sql(
+        "SELECT * FROM jobs WHERE claimed=0 AND deadline>? AND room IN (SELECT code FROM rooms WHERE expires>?) ORDER BY deadline LIMIT 1",
+        now,
+        now,
+      )[0];
+      if (!job) return json(null);
+      const r = this.load(job.room);
+      const x = r.players.find((x) => x.job === job.id);
+      this.sql("UPDATE jobs SET claimed=1 WHERE id=?", job.id);
+      return json({
+        id: job.id,
+        question: r.question,
+        prompt: x.prompt,
+        deadline: job.deadline,
+        remaining: job.deadline - now,
+      });
+    }
+    if (a === "vm/result") {
+      const job = this.sql(
+        "SELECT * FROM jobs WHERE id=? AND claimed=1 AND deadline>?",
+        clean(b.id, 40),
+        now,
+      )[0];
+      if (!job) reject("Expired job", 410);
+      const r = this.load(job.room),
+        x = r.players.find((x) => x.job === job.id);
+      if (b.image) this.image(job.id, r.code, b.image);
+      x.status = b.image ? "ready" : "failed";
+      this.sql("DELETE FROM jobs WHERE id=?", job.id);
+      this.advance(r, now);
+      this.save(r);
+      return json({ ok: true });
+    }
+    const online = !!this.env.HOST_KEY && now - this.online < 20000;
+    if (a === "config") return json({ online });
+    const name = clean(b.name, 18);
+    let r;
+    if (a === "create") {
+      const ip = req.headers.get("cf-connecting-ip") || "local";
+      this.sql("DELETE FROM limits WHERE ip=? AND until<=?", ip, now);
+      const count = this.sql(
+        "INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip) DO UPDATE SET n=n+1 RETURNING n",
+        ip,
+        now + 600000,
+      )[0].n;
+      if (count > 15) return json({ error: "Too many rooms. Try later." });
+      if (b.auto && (!online || b.key !== this.env.HOST_KEY))
+        reject("Check the host key or runner connection.");
+      let code;
+      do {
+        code = Array.from(
+          crypto.getRandomValues(new Uint8Array(5)),
+          (n) => "ABCDEFGHJKLMNPQRSTUVWXYZ"[n % 24],
+        ).join("");
+      } while (this.sql("SELECT 1 FROM rooms WHERE code=?", code).length);
+      r = {
+        code,
+        phase: "lobby",
+        round: 0,
+        players: [],
+        auto: !!b.auto,
+        expires: now + ttl,
+        deck: shuffle([...cards]),
+        order: [],
+      };
+    } else r = this.load(clean(b.code, 5));
+    if (["join", "create"].includes(a)) {
+      if (r.phase !== "lobby" || r.players.length >= 8)
+        reject("That room has started or is full.");
+      if (
+        !name ||
+        r.players.some((x) => x.name.toLowerCase() === name.toLowerCase())
+      )
+        reject("Pick a unique nickname.");
+      const token = id();
+      r.players.push({ name, token, score: 0, id: id() });
+      this.save(r);
+      return json({ code: r.code, token });
+    }
+    let me = r.players.find((x) => x.token === b.token);
+    if (!me) reject("Rejoin this room.", 401);
+    const host = me === r.players[0];
+    const before = JSON.stringify(r);
+    this.advance(r, now);
+    if (a === "start") {
+      if (
+        !host ||
+        !["lobby", "results", "retry"].includes(r.phase) ||
+        r.players.length < 3
+      )
+        reject("Need at least 3 players and the host.");
+      if (r.auto && !online) reject("Runner offline. Try again in a moment.");
+      this.sql("DELETE FROM pictures WHERE room=?", r.code);
+      this.sql("DELETE FROM jobs WHERE room=?", r.code);
+      const reset = r.round === 3 && r.phase === "results";
+      if (reset) r.round = 0;
+      if (r.phase !== "retry") r.round++;
+      if (!r.deck.length) r.deck = shuffle([...cards]);
+      r.question = r.deck.pop();
+      r.order = [];
+      r.players = r.players.map(({ name, token, id, score }) => ({
+        name,
+        token,
+        id,
+        score: reset ? 0 : score,
+      }));
+      me = r.players[0];
+      r.phase = "write";
+      r.until = now + (r.auto ? 60000 : 180000);
+    } else if (a === "submit" || a === "upload") {
+      if (
+        r.phase !== "write" ||
+        me.job ||
+        r.auto !== (a === "submit") ||
+        b.round !== r.round
+      )
+        reject("Submission closed.");
+      me.prompt = clean(b.prompt, 240);
+      if (!me.prompt) reject("Enter your prompt.");
+      me.job = id();
+      if (r.auto) {
+        me.status = "waiting";
+        me.deadline = now + 120000;
+        this.sql(
+          "INSERT INTO jobs VALUES(?,?,?,0)",
+          me.job,
+          r.code,
+          me.deadline,
+        );
+      } else {
+        this.image(me.job, r.code, b.image);
+        me.status = "ready";
+      }
+    } else if (a === "vote") {
+      if (
+        r.phase !== "vote" ||
+        me.vote ||
+        me.job === b.id ||
+        !r.order.includes(b.id)
+      )
+        reject("Choose another entry.");
+      me.vote = b.id;
+    } else if (a === "image") {
+      if (!r.order.includes(b.id)) reject("Image unavailable", 404);
+      return new Response(
+        this.sql("SELECT body FROM pictures WHERE id=?", b.id)[0].body,
+        {
+          headers: {
+            "Content-Type": "image/jpeg",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+          },
+        },
+      );
+    } else if (a !== "state") reject("Unknown action");
+    this.advance(r, now);
+    if (before !== JSON.stringify(r)) this.save(r);
+    return json({
+      code: r.code,
+      host,
+      auto: r.auto,
+      phase: r.phase,
+      round: r.round,
+      question: r.question,
+      until: r.until,
+      now,
+      mine: me.job,
+      status: me.status,
+      vote: me.vote,
+      players: r.players.map((x) => ({
+        name: x.name,
+        score: x.score,
+        submitted: !!x.job,
+        voted: !!x.vote,
+      })),
+      entries: r.order.map((id) => {
+        const x = r.players.find((x) => x.job === id);
+        return r.phase === "results"
+          ? { id, name: x.name, prompt: x.prompt, votes: x.votes }
+          : { id };
+      }),
+    });
+  }
+}

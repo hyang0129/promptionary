@@ -1,6 +1,6 @@
 # What should we playtest?
 
-Start with the gallery. Everyone works at once, odd player counts work, and the host can explain voting in one sentence. A six-player match needs 18 successful generations. Keep extra attempts for technical failures only. If an entry misses the deadline, its author can still vote. Skip scoring with fewer than three entries.
+The live game uses the gallery. Everyone works at once, odd player counts work, and the host can explain voting in one sentence. A six-player match needs 18 successful generations. If an entry misses the deadline, its author can still vote. Fewer than two images triggers a replay.
 
 ## Alternatives
 
@@ -13,7 +13,7 @@ Start with the gallery. Everyone works at once, odd player counts work, and the 
 
 ## Hosting a stream
 
-- Keep messages and the intake screen off stream. Review the image, name and prompt before adding an entry. Skip anything unsafe to broadcast. Use fictional characters for scandal cards.
+- Use a trusted group. The current game shows entries immediately. Before allowing open stream participation, add a private moderation step for names, pictures and prompt reveals.
 - While waiting, ask chat to predict the most common answer. If chat is delayed, give it a separate audience award using a poll open through the reveal. Keep player scores independent.
 - If everyone writes the same joke, narrow the next card with a format like a doorbell camera still, a product listing or a missing pet flyer.
 - For the first two sessions, alternate gallery and duel with the same group. Record time until the first reveal, how many players missed the cutoff, and whether the biggest laugh came from the image or the prompt. Ask which round they want to repeat. If the prompt reveal wins, test Corrupt the prompt next.

@@ -1,29 +1,41 @@
 # Promptionary
 
-**The room gets a question. Your AI gets a prompt. Everyone else gets to judge the result.**
+[Play in your browser](https://promptionary.hooong-yang.workers.dev) · 3–8 players · 3 rounds · 100 questions
 
-> Worst place to go on an all-inclusive vacation?
+Everyone sees the same question, like **What’s just outside the frame of this luxury rental listing?** You write an image prompt. The room votes on the anonymous pictures, then finds out who wrote what.
 
-One player asks for a honeymoon suite inside a car wash. Another asks for a resort on the airport luggage carousel. The third gets a perfectly ordinary beach, except every single deck chair is occupied by the same guy. After the vote we find out they typed *a private island with one other guest*.
+## Play
 
-## Play tonight
+1. Pick **Host game**, enter a nickname and create a room. Send the invite link or five-letter code to friends. Keep the host tab open. The host also plays.
+2. Start the round. Each room has a shuffled deck. Questions don’t repeat until the deck runs out.
+3. In an upload room, copy your prompt to your favorite image generator and upload the result within three minutes. In an automatic room, submit your prompt within 60 seconds. The runner has up to two minutes from submission, including queue time.
+4. Pick another player’s image within 45 seconds. Tap a picture to enlarge it. Each vote earns 100 points. Names, prompts and scores appear once everyone votes or time runs out. With fewer than two successful images the host can retry the round.
+5. Highest total after three rounds wins. Tied players share the win. The host can start a rematch with the same group.
 
-Open [index.html](index.html) locally in a browser. One non-playing host, 4–8 players, a private message channel and an image generator per player. The host tool runs offline. Generation, submissions and ballots are manual. Refreshing clears the game.
+The public site supports uploads immediately. Automatic generation requires a [connected Codex runner](RUNNER.md) and a host key. No player account or install is required.
 
-1. Share the question. Give everyone 45 seconds to write one prompt, up to 180 characters. Send it to the generator immediately. First image counts, even when the model gets it spectacularly wrong.
-2. Players privately send the host their image and exact prompt. Allow another 60 seconds for slow renders. Hide the host screen during intake. Use the same player names each round.
-3. Share only the shuffled gallery. Show each image full size for a beat, then return to the grid. Keep the question visible.
-4. Give everyone 15 seconds to privately send one letter to the host. No self-voting. Stop sharing while entering vote counts. Reveal the results on stream, then read the winning prompt aloud.
-5. Each vote is worth 100 points. Highest total after three rounds wins. Share ties.
+Only invite people you trust. The gallery shows submissions directly to everyone in the room. There is no pre-screening for streams. Anyone with the code can join until play starts. Reload the same tab to reconnect. Closing it can lose your seat. Rooms expire three hours after creation. Images are removed when the next round starts or during expiry cleanup. In automatic rooms the question and prompt go to the configured VM and Codex.
 
-## First match
+## Development
 
-| Round | Question | Twist |
-| --- | --- | --- |
-| 1 · Postcard | Where’s the worst place to vacation? | Anything goes. Learn the controls. |
-| 2 · Lock screen | What’s the scariest notification to wake up to? | Everyone uses the same format. Pair a short alert with an alarming photo. |
-| 3 · The sequel | What happened ten minutes after the winning vacation photo? | Bring back one recognizable detail from the first winner. In a tie, pick the first winner alphabetically by gallery letter. |
+Use Node.js 24.2+ and npm.
 
-The finale makes a shared joke out of an earlier answer. A luggage carousel can return as a lazy river full of suitcases. Everyone gets to steal the idea.
+```sh
+npm ci
+npm test
+npm run dev
+```
 
-See [round experiments and streamer notes](ROUNDS.md) for other formats. The host tool includes 18 question cards.
+Open http://127.0.0.1:3000 in three separate tabs. Changes require restarting the local emulator. Tests use Miniflare with SQLite Durable Objects and a simulated Codex executable. No AI credentials or live generations are involved.
+
+- `public/` contains the HTML, CSS, illustrations and browser code. Fonts are embedded at build time with their OFL licenses.
+- `cards.js` contains the question deck. The server chooses every question.
+- `worker.js` serves the game and routes requests to a SQLite Durable Object. A single coordinator handles room state, short-lived JPEGs and the VM queue for this small deployment. Clients poll every 2.4 seconds. For larger traffic, split rooms across objects and move images to object storage.
+- `runner.js` is the outbound-only Linux worker. See [runner setup](RUNNER.md).
+- [Round ideas](ROUNDS.md) covers future playtests.
+
+## Deploy the web game
+
+Run `npm run build` to produce a single module at `dist/worker.mjs`. The module includes all static assets. Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in your shell with Worker edit access. Run `npm run deploy` to update the existing Worker. Use `npm run deploy -- --first` only for a new Worker to apply the initial SQLite migration. Enable the workers.dev route or add a custom domain in Workers & Pages → promptionary → Settings → Domains & Routes. The browser uses same-origin API paths and builds invites from the current domain.
+
+The deployment script preserves Worker secrets. Never commit credentials, host keys or Codex auth files.
