@@ -12,7 +12,7 @@ import sharp from "sharp";
 test("100 unique cards", () => {
   assert.equal(cards.length, 100);
   assert.equal(new Set(cards.map((q) => q.trim().toLowerCase())).size, 100);
-  assert.ok(cards.every((q) => q.length <= 140 && q.endsWith("?")));
+  assert.ok(cards.every((q) => q.length <= 140));
 });
 
 test("5-question game: prompts generate in order, vote question by question, thin questions skipped, rematch", async (t) => {

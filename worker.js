@@ -121,7 +121,9 @@ export default {
         );
       req.headers.set("x-email", email);
     }
-    return env.GAME.getByName("party-v3").fetch(req);
+    // The live Durable Object kept serving old code after deploys, so each deploy gets a fresh one (DEPLOY, set by deploy.js).
+    // ponytail: rooms open during a deploy are lost; drop this if Cloudflare starts restarting the object on deploy.
+    return env.GAME.getByName("party-" + (env.DEPLOY || "v3")).fetch(req);
   },
 };
 export class Party extends DurableObject {
