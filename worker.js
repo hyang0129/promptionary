@@ -121,7 +121,7 @@ export default {
         );
       req.headers.set("x-email", email);
     }
-    return env.GAME.getByName("party-v2").fetch(req);
+    return env.GAME.getByName("party-v3").fetch(req);
   },
 };
 export class Party extends DurableObject {
@@ -293,7 +293,7 @@ export class Party extends DurableObject {
       this.save(r);
       return json({ ok: true });
     }
-    const online = !!this.env.HOST_KEY && now - this.online < 20000;
+    const online = now - this.online < 20000;
     if (a === "config") return json({ online });
     const name = clean(b.name, 18);
     let r;
@@ -307,8 +307,7 @@ export class Party extends DurableObject {
         now + 600000,
       )[0].n;
       if (count > 15) return json({ error: "Too many rooms. Try later." });
-      if (b.auto && (!online || b.key !== this.env.HOST_KEY))
-        reject("Check the host key or runner connection.");
+      if (b.auto && !online) reject("Runner offline. Try again in a moment.");
       let code;
       do {
         code = Array.from(

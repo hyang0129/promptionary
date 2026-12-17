@@ -29,13 +29,9 @@ test("5-question game: prompts generate in order, vote question by question, thi
   };
   const vm = client(url, "local-runner");
   assert.equal(await call("vm/claim"), 403);
-  await vm("ping");
   assert.equal(await call("create", { auto: true, name: "Me" }), 400);
-  const host = await call("create", {
-    auto: true,
-    key: "local-host",
-    name: "A",
-  });
+  await vm("ping");
+  const host = await call("create", { auto: true, name: "A" });
   const join = (name) => call("join", { code: host.code, name });
   const players = [host, await join("B"), await join("C")];
   assert.equal(await call("start", players[1]), 400);

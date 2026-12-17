@@ -45,15 +45,12 @@ function home(host = false) {
   main.innerHTML = `<h1>Promptionary</h1><p class="tagline">Prompt an AI. Make a picture. Win the room.</p>
  <form class="card">${guest ? "" : `<div class="tabs"><button type="button" class="${host ? "" : "active"}" id="join">Join game</button><button type="button" class="${host ? "active" : ""}" id="create">Host game</button></div>`}
  <label>Nickname<input required maxlength="18" name="name" placeholder="Pick a fun name" value="${esc(name)}" autocomplete="off"></label>
- ${host ? `<p>5 questions · 3–8 players</p><small>Everyone generates their own image and uploads it here.</small><div id="auto" ${online ? "" : "hidden"}><label class="check"><input type="checkbox" name="auto">Generate automatically with Codex</label><input type="password" name="key" placeholder="Host key" hidden></div>` : `<label>Room code<input name="code" autocomplete="off" required minlength="5" maxlength="5" placeholder="ABCDE" value="${esc(code)}"></label>`}
+ ${host ? `<p>5 questions · 3–8 players</p><div id="auto" ${online ? "" : "hidden"}><label class="check"><input type="checkbox" name="auto" ${online ? "checked" : ""}>Generate automatically with Codex</label><small>Untick to have everyone make their own image and upload it.</small></div>` : `<label>Room code<input name="code" autocomplete="off" required minlength="5" maxlength="5" placeholder="ABCDE" value="${esc(code)}"></label>`}
  <button class="primary">${host ? "Create room" : "Join room"} <span>→</span></button></form>`;
   if (!guest) {
     $("#join").onclick = () => home(false);
     $("#create").onclick = () => home(true);
   }
-  if (host)
-    $("[name=auto]").onchange = (e) =>
-      ($("[name=key]").hidden = !e.target.checked);
   $("form").onsubmit = async (e) => {
     e.preventDefault();
     if (busy) return;
@@ -275,6 +272,7 @@ if (auth) {
     .then((c) => {
       online = c.online;
       if ($("#auto")) $("#auto").hidden = !online;
+      if ($("[name=auto]")) $("[name=auto]").checked = online;
     })
     .catch(() => {});
 }

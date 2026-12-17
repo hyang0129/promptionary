@@ -7,7 +7,6 @@ export const options = {
   durableObjects: { GAME: { className: "Party", useSQLite: true } },
   bindings: {
     RUNNER_SECRET: process.env.RUNNER_SECRET || "local-runner",
-    HOST_KEY: process.env.HOST_KEY || "local-host",
     DEV_EMAIL: "dev@local",
   },
 };

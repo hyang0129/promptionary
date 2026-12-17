@@ -1,6 +1,6 @@
 // Live check: one automatic game on the deployed site. The host signs in with the Access service token, two guests join by the
 // QR link without sign-in, everyone sends 5 prompts and the homen runner makes 15 real images (subscription use). On homen:
-// node --env-file=$HOME/.config/promptionary/access.env --env-file=$HOME/.config/promptionary/worker.env live-check.mjs
+// node --env-file=$HOME/.config/promptionary/access.env live-check.mjs
 const H = "https://promptionary.hooong-yang.workers.dev";
 const svc = {
   "CF-Access-Client-Id": process.env.CF_ACCESS_CLIENT_ID,
@@ -29,7 +29,7 @@ const t0 = Date.now(),
 console.log("config", await post("/api/config", {}, svc));
 const host = await post(
   "/api/create",
-  { name: "Host", auto: true, key: process.env.HOST_KEY },
+  { name: "Host", auto: true },
   svc,
 );
 const s0 = await post("/api/state", host, svc);
