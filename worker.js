@@ -17,6 +17,7 @@ const shuffle = (list) => {
 };
 const clean = (s, n) => (typeof s === "string" ? s.trim().slice(0, n) : "");
 const ttl = 3 * 3600000;
+const guests = ["config", "join", "state", "submit", "upload", "vote", "image"];
 // Cloudflare Access (Google sign-in) fronts the site. Every API call but the runner's carries its signed JWT, checked here against
 // the team's certs: RS256, aud = ACCESS_AUD, iss, exp, nbf. Fail closed: without ACCESS_TEAM and ACCESS_AUD nobody is signed in,
 // except DEV_EMAIL, which only dev.js sets.
@@ -73,7 +74,7 @@ export async function who(req, env) {
 export default {
   async fetch(req, env) {
     const { pathname, origin } = new URL(req.url);
-    if (req.method === "GET" && pathname === "/")
+    if (req.method === "GET" && (pathname === "/" || pathname === "/play"))
       return new Response(home, {
         headers: {
           "content-type": "text/html;charset=utf-8",
@@ -91,7 +92,13 @@ export default {
       return new Response(null, { status: 415 });
     req = new Request(req);
     req.headers.delete("x-email");
-    if (pathname.startsWith("/api/vm/")) {
+    const guest = pathname.match(/^\/api\/guest\/(\w+)$/)?.[1];
+    if (pathname.startsWith("/api/guest/")) {
+      // A QR guest: no Google sign-in (Access bypasses /play and /api/guest). Joining needs the room's invite key, and every
+      // later call needs the seat token join returns. Hosting stays signed-in only.
+      if (!guests.includes(guest)) return new Response(null, { status: 403 });
+      req = new Request(origin + "/api/" + guest, req);
+    } else if (pathname.startsWith("/api/vm/")) {
       if (
         !env.RUNNER_SECRET ||
         req.headers.get("authorization") !== "Bearer " + env.RUNNER_SECRET
@@ -255,6 +262,7 @@ export class Party extends DurableObject {
     let r;
     if (a === "create") {
       const user = req.headers.get("x-email");
+      if (!user) reject("Sign in with Google to host.", 403);
       this.sql("DELETE FROM limits WHERE ip=? AND until<=?", user, now);
       const count = this.sql(
         "INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip) DO UPDATE SET n=n+1 RETURNING n",
@@ -280,11 +288,16 @@ export class Party extends DurableObject {
         expires: now + ttl,
         deck: shuffle([...cards]),
         order: [],
+        invite: [...crypto.getRandomValues(new Uint8Array(16))]
+          .map((n) => n.toString(16).padStart(2, "0"))
+          .join(""),
       };
     } else r = this.load(clean(b.code, 5));
     if (["join", "create"].includes(a)) {
       if (r.phase !== "lobby" || r.players.length >= 8)
         reject("That room has started or is full.");
+      if (!req.headers.get("x-email") && b.invite !== r.invite)
+        reject("Scan the room's QR code again.", 403);
       if (
         !name ||
         r.players.some((x) => x.name.toLowerCase() === name.toLowerCase())
@@ -382,6 +395,7 @@ export class Party extends DurableObject {
       question: r.question,
       until: r.until,
       now,
+      invite: r.invite,
       mine: me.job,
       status: me.status,
       vote: me.vote,

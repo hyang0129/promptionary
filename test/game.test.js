@@ -195,4 +195,37 @@ test("Google sign-in: only a valid Access token reaches the game", async (t) => 
   assert.equal(await status(good), 200);
   assert.equal(await status(good, "vm/ping"), 403);
   await client(url, "local-runner")("ping");
+
+  // QR guests: no Google token, only the room's invite key
+  const post = async (path, body, jwt) => {
+    const res = await fetch(url + "api/" + path, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-email": "spoof@gmail.com",
+        ...(jwt && { "Cf-Access-Jwt-Assertion": jwt }),
+      },
+      body: JSON.stringify(body),
+    });
+    return res.ok ? res.json() : res.status;
+  };
+  assert.equal(await post("guest/create", { name: "G" }), 403);
+  assert.equal(await post("create", { name: "G" }), 403);
+  for (const vm of ["vm/claim", "vm/result", "vm", "guest/vm/claim"])
+    assert.equal(await post("guest/" + vm, {}), 403);
+  const host = await post("create", { name: "A" }, good);
+  const { invite } = await post("state", host, good);
+  assert.match(invite, /^[0-9a-f]{32}$/);
+  const join = (name, key) =>
+    post("guest/join", { code: host.code, name, invite: key });
+  assert.equal(await join("B"), 403);
+  assert.equal(await join("B", "0".repeat(32)), 403);
+  const b = await join("B", invite);
+  assert.equal(b.code, host.code);
+  const seen = await post("guest/state", b);
+  assert.deepEqual(
+    seen.players.map((p) => p.name),
+    ["A", "B"],
+  );
+  assert.equal(await post("guest/start", b), 403);
 });

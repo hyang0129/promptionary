@@ -2,8 +2,10 @@ const $ = (s) => document.querySelector(s);
 const main = $("main");
 const esc = (value) =>
   String(value).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
-const code =
-  new URLSearchParams(location.search).get("room")?.toUpperCase() || "";
+const params = new URLSearchParams(location.search);
+const code = params.get("room")?.toUpperCase() || "";
+// /play is the QR link: no Google sign-in, join this one room with its invite key.
+const guest = location.pathname === "/play";
 let auth = JSON.parse(sessionStorage.getItem("room:" + code) || "null"),
   busy = false,
   last = "",
@@ -22,7 +24,7 @@ $("#help").onclick = () => $("#rules").showModal();
 $(".close").onclick = () => $("#rules").close();
 $("#zoom").onclick = () => $("#zoom").close();
 async function api(path, data = {}) {
-  const res = await fetch("/api/" + path, {
+  const res = await fetch((guest ? "/api/guest/" : "/api/") + path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ...auth, ...data }),
@@ -40,12 +42,14 @@ function home(host = false) {
   const name =
     $("[name=name]")?.value || localStorage.getItem("nickname") || "";
   main.innerHTML = `<h1>Promptionary</h1><p class="tagline">Prompt an AI. Make a picture. Win the room.</p>
- <form class="card"><div class="tabs"><button type="button" class="${host ? "" : "active"}" id="join">Join game</button><button type="button" class="${host ? "active" : ""}" id="create">Host game</button></div>
+ <form class="card">${guest ? "" : `<div class="tabs"><button type="button" class="${host ? "" : "active"}" id="join">Join game</button><button type="button" class="${host ? "active" : ""}" id="create">Host game</button></div>`}
  <label>Nickname<input required maxlength="18" name="name" placeholder="Pick a fun name" value="${esc(name)}" autocomplete="off"></label>
  ${host ? `<p>3 rounds · 3–8 players</p><small>Everyone generates their own image and uploads it here.</small><div id="auto" ${online ? "" : "hidden"}><label class="check"><input type="checkbox" name="auto">Generate automatically with Codex</label><input type="password" name="key" placeholder="Host key" hidden></div>` : `<label>Room code<input name="code" autocomplete="off" required minlength="5" maxlength="5" placeholder="ABCDE" value="${esc(code)}"></label>`}
  <button class="primary">${host ? "Create room" : "Join room"} <span>→</span></button></form>`;
-  $("#join").onclick = () => home(false);
-  $("#create").onclick = () => home(true);
+  if (!guest) {
+    $("#join").onclick = () => home(false);
+    $("#create").onclick = () => home(true);
+  }
   if (host)
     $("[name=auto]").onchange = (e) =>
       ($("[name=key]").hidden = !e.target.checked);
@@ -55,11 +59,12 @@ function home(host = false) {
     busy = true;
     const b = Object.fromEntries(new FormData(e.target));
     if (b.code) b.code = b.code.trim().toUpperCase();
+    if (guest) b.invite = params.get("k");
     try {
       const result = await api(host ? "create" : "join", b);
       localStorage.setItem("nickname", b.name);
       sessionStorage.setItem("room:" + result.code, JSON.stringify(result));
-      location.assign("/?room=" + result.code);
+      location.assign(guest ? location.href : "/?room=" + result.code);
     } catch (err) {
       toast(err.message);
       busy = false;
@@ -114,7 +119,7 @@ async function update(path = "state", data = {}) {
     }
   } catch (err) {
     if (!sessionStorage.getItem("room:" + code)) {
-      location.replace("/");
+      location.replace(guest ? location.href : "/");
       return;
     }
     toast(err.message);
@@ -141,7 +146,7 @@ function render(s) {
   const title = "<h1>Promptionary</h1>";
   const question = `<span class="timer">Round ${s.round} / 3 ${s.until ? ' · <span id="clock"></span>' : ""}</span><h2>${esc(s.question)}</h2>`;
   if (s.phase === "lobby") {
-    const invite = location.origin + "/?room=" + s.code;
+    const invite = location.origin + "/play?room=" + s.code + "&k=" + s.invite;
     main.innerHTML =
       title +
       `<div class="card"><small>ROOM CODE</small><div class="code">${s.code}</div><div class="qr" aria-label="QR code: scan to join">${qr(invite)}</div><small>Scan to join</small><button id="copy" class="quiet">Copy invite link</button><div id="roster" class="roster"></div><small>${s.auto ? "Automatic AI generation" : "Bring your own AI images"} · 3 rounds</small>${startControls(s, "Start game")}</div>`;
