@@ -61,12 +61,14 @@ export async function who(req, env) {
       ![c.aud].flat().includes(aud) ||
       c.iss !== "https://" + team ||
       !(c.exp > now) ||
-      (c.nbf !== undefined && !(c.nbf <= now)) ||
-      typeof c.email !== "string" ||
-      !c.email
+      (c.nbf !== undefined && !(c.nbf <= now))
     )
       return null;
-    return c.email.toLowerCase();
+    // An Access service token (the automated checks; ~/.config/promptionary/access.env on homen) has a common_name, no email.
+    if (typeof c.email === "string" && c.email) return c.email.toLowerCase();
+    if (typeof c.common_name === "string" && c.common_name)
+      return "service:" + c.common_name;
+    return null;
   } catch {
     return null;
   }

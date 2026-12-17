@@ -189,6 +189,10 @@ test("Google sign-in: only a valid Access token reaches the game", async (t) => 
   assert.equal(await status(await token({ iss: "https://evil" })), 403);
   assert.equal(await status(await token({ exp: 1 })), 403);
   assert.equal(await status(await token({ email: "" })), 403);
+  assert.equal(
+    await status(await token({ email: undefined, common_name: "svc.access" })),
+    200,
+  );
   assert.equal(await status(await token({}, "k2")), 403);
   const good = await token({});
   assert.equal(await status(good.slice(0, -4) + "AAAA"), 403);
