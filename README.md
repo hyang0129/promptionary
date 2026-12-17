@@ -1,16 +1,16 @@
 # Promptionary
 
-[Play in your browser](https://promptionary.hooong-yang.workers.dev) · 3–8 players · 3 rounds · 100 questions
+[Play in your browser](https://promptionary.hooong-yang.workers.dev) · 3–8 players · 5 questions a game · 100 questions
 
 Everyone sees the same question, like **What’s just outside the frame of this luxury rental listing?** You write an image prompt. The room votes on the anonymous pictures, then finds out who wrote what.
 
 ## Play
 
 1. Pick **Host game**, enter a nickname and create a room. Send the invite link or five-letter code to friends. Keep the host tab open. The host also plays.
-2. Start the round. Each room has a shuffled deck. Questions don’t repeat until the deck runs out.
-3. In an upload room, copy your prompt to your favorite image generator and upload the result within three minutes. In an automatic room, submit your prompt within 60 seconds. The runner has up to two minutes from submission, including queue time.
-4. Pick another player’s image within 45 seconds. Tap a picture to enlarge it. Each vote earns 100 points. Names, prompts and scores appear once everyone votes or time runs out. With fewer than two successful images the host can retry the round.
-5. Highest total after three rounds wins. Tied players share the win. The host can start a rematch with the same group.
+2. Start the game. Everyone gets the same 5 questions from a shuffled deck. Questions don’t repeat until the deck runs out.
+3. Answer them one by one at your own pace. In an automatic room you get 60 seconds per prompt, one shot. What you've typed sends itself at 0, and each prompt starts generating the moment it's sent. In an upload room, copy each prompt to your favorite image generator and upload the result within three minutes.
+4. When everyone has finished question 5, voting goes question by question. Pick another player’s image within 45 seconds. Tap a picture to enlarge it. Each vote earns 100 points. Names and prompts appear once everyone votes or time runs out, and the host moves on. Voting on a question waits up to 90 seconds for late pictures. A question with fewer than two pictures is skipped.
+5. Highest total after 5 questions wins. Tied players share the win. The host can start a rematch with the same group.
 
 Players sign in with Google through Cloudflare Access. Entry uses the same Owner only and Players lists as How Many Waifus, so a player approved there can play here too (approve with How Many Waifus' ⚙️ Admin → Players, or in Zero Trust → Access → Policies). The Worker checks the Access token on every API call (`who()` in worker.js) and limits room creation per account. Guests don't need an account: the lobby shows a QR code (and Copy invite link) for `/play?room=CODE&k=KEY`, where KEY is the room's random invite key. Access lets `/play` and `/api/guest/*` through without sign-in. The Worker lets a guest join only the room that key belongs to, and only use the seat it gets back. Guests can't host or reach the runner. An Access service token ("promptionary automated checks", credentials in `~/.config/promptionary/access.env` on homen) counts as signed in, so scripts can host. `live-check.mjs` plays one automatic round on the live site with it. Uploads work right away. Automatic generation also needs the [Codex runner on homen](RUNNER.md) and the host key.
 

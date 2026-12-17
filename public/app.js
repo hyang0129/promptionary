@@ -12,6 +12,7 @@ let auth = JSON.parse(sessionStorage.getItem("room:" + code) || "null"),
   state,
   toastTimer,
   offset = 0,
+  sent = false,
   online = false;
 const images = new Map();
 function toast(msg) {
@@ -44,7 +45,7 @@ function home(host = false) {
   main.innerHTML = `<h1>Promptionary</h1><p class="tagline">Prompt an AI. Make a picture. Win the room.</p>
  <form class="card">${guest ? "" : `<div class="tabs"><button type="button" class="${host ? "" : "active"}" id="join">Join game</button><button type="button" class="${host ? "active" : ""}" id="create">Host game</button></div>`}
  <label>Nickname<input required maxlength="18" name="name" placeholder="Pick a fun name" value="${esc(name)}" autocomplete="off"></label>
- ${host ? `<p>3 rounds · 3–8 players</p><small>Everyone generates their own image and uploads it here.</small><div id="auto" ${online ? "" : "hidden"}><label class="check"><input type="checkbox" name="auto">Generate automatically with Codex</label><input type="password" name="key" placeholder="Host key" hidden></div>` : `<label>Room code<input name="code" autocomplete="off" required minlength="5" maxlength="5" placeholder="ABCDE" value="${esc(code)}"></label>`}
+ ${host ? `<p>5 questions · 3–8 players</p><small>Everyone generates their own image and uploads it here.</small><div id="auto" ${online ? "" : "hidden"}><label class="check"><input type="checkbox" name="auto">Generate automatically with Codex</label><input type="password" name="key" placeholder="Host key" hidden></div>` : `<label>Room code<input name="code" autocomplete="off" required minlength="5" maxlength="5" placeholder="ABCDE" value="${esc(code)}"></label>`}
  <button class="primary">${host ? "Create room" : "Join room"} <span>→</span></button></form>`;
   if (!guest) {
     $("#join").onclick = () => home(false);
@@ -72,9 +73,13 @@ function home(host = false) {
   };
 }
 function tick() {
-  if ($("#clock"))
-    $("#clock").textContent =
-      Math.max(0, Math.ceil((state.until - Date.now() - offset) / 1000)) + "s";
+  const left = Math.ceil((state?.until - Date.now() - offset) / 1000);
+  if ($("#clock")) $("#clock").textContent = Math.max(0, left) + "s";
+  // out of time: send what's typed (the server allows a few seconds' grace)
+  if (state?.auto && left <= 0 && $("#entry") && !sent) {
+    sent = true;
+    if ($("textarea").value.trim()) $("#entry").requestSubmit();
+  }
 }
 setInterval(tick, 250);
 async function update(path = "state", data = {}) {
@@ -93,6 +98,7 @@ async function update(path = "state", data = {}) {
       entries: state.entries.map((e) => e.id),
     });
     if (key !== last) {
+      sent = false;
       render(state);
       last = key;
     }
@@ -111,7 +117,7 @@ async function update(path = "state", data = {}) {
         ).length +
         " / " +
         state.players.length +
-        (state.phase === "vote" ? " voted" : " submitted");
+        (state.phase === "vote" ? " voted" : " finished");
     for (const img of document.querySelectorAll("[data-image]")) {
       const id = img.dataset.image;
       if (!images.has(id)) images.set(id, await api("image", { id }));
@@ -144,12 +150,13 @@ function render(s) {
   $("#art").hidden = true;
   $("#label").textContent = "ROOM " + s.code;
   const title = "<h1>Promptionary</h1>";
-  const question = `<span class="timer">Round ${s.round} / 3 ${s.until ? ' · <span id="clock"></span>' : ""}</span><h2>${esc(s.question)}</h2>`;
+  const n = s.phase === "write" ? s.step : s.q;
+  const question = `<span class="timer">Question ${n + 1} / ${s.total}${s.until ? ' · <span id="clock"></span>' : ""}</span><h2>${esc(s.question)}</h2>`;
   if (s.phase === "lobby") {
     const invite = location.origin + "/play?room=" + s.code + "&k=" + s.invite;
     main.innerHTML =
       title +
-      `<div class="card"><small>ROOM CODE</small><div class="code">${s.code}</div><div class="qr" aria-label="QR code: scan to join">${qr(invite)}</div><small>Scan to join</small><button id="copy" class="quiet">Copy invite link</button><div id="roster" class="roster"></div><small>${s.auto ? "Automatic AI generation" : "Bring your own AI images"} · 3 rounds</small>${startControls(s, "Start game")}</div>`;
+      `<div class="card"><small>ROOM CODE</small><div class="code">${s.code}</div><div class="qr" aria-label="QR code: scan to join">${qr(invite)}</div><small>Scan to join</small><button id="copy" class="quiet">Copy invite link</button><div id="roster" class="roster"></div><small>${s.auto ? "Automatic AI generation · 60s per prompt" : "Bring your own AI images · 3 min per prompt"} · 5 questions</small>${startControls(s, "Start game")}</div>`;
     $("#copy").onclick = async () => {
       try {
         await navigator.clipboard.writeText(invite);
@@ -158,54 +165,60 @@ function render(s) {
         prompt("Invite link", invite);
       }
     };
-  } else if (s.phase === "write" || s.phase === "render") {
-    for (const url of images.values()) URL.revokeObjectURL(url);
-    images.clear();
-    const canWrite = s.phase === "write" && !s.mine;
-    main.innerHTML = `<div class="card">${question}${
-      canWrite
-        ? `<form id="entry"><label>Your image prompt<textarea rows="3" required maxlength="240" placeholder="A honeymoon suite inside a car wash…" name="prompt"></textarea></label>
- ${s.auto ? "<small>One shot. Up to 2 minutes to generate.</small>" : '<button type="button" class="quiet" id="copyPrompt">Copy prompt</button><label>Generate in your favorite AI app, then add the image<input required type="file" accept="image/jpeg,image/png,image/webp" name="file"></label><img id="preview" hidden alt="Your entry">'}
- <button class="primary">${s.auto ? "Generate image" : "Submit image"}</button></form>`
-        : `<h3>${{ waiting: "Generating your picture…", ready: "You’re in!", failed: "Generation failed", timeout: "Generation timed out" }[s.status] || "Time’s up"}</h3><p>Waiting for the room…</p>`
+  } else if (s.phase === "write" && s.step >= s.total) {
+    main.innerHTML = `<div class="card"><h2>All ${s.total} prompts in!</h2><p>Voting starts when everyone finishes.</p><div class="roster" id="roster"></div><small id="progress"></small></div>`;
+  } else if (s.phase === "write") {
+    if (s.step === 0) {
+      for (const url of images.values()) URL.revokeObjectURL(url);
+      images.clear();
     }
+    main.innerHTML = `<div class="card">${question}<form id="entry"><label>Your image prompt<textarea rows="3" required maxlength="240" placeholder="A honeymoon suite inside a car wash…" name="prompt"></textarea></label>
+ ${s.auto ? "<small>One shot. It sends itself when time runs out.</small>" : '<button type="button" class="quiet" id="copyPrompt">Copy prompt</button><label>Generate in your favorite AI app, then add the image<input required type="file" accept="image/jpeg,image/png,image/webp" name="file"></label><img id="preview" hidden alt="Your entry">'}
+ <button class="primary">${s.step + 1 < s.total ? "Send, next question →" : "Send last prompt"}</button></form>
  <div class="roster" id="roster"></div><small id="progress"></small></div>`;
-    if ($("#entry")) {
-      if (!s.auto) {
-        $("#copyPrompt").onclick = async () => {
-          try {
-            await navigator.clipboard.writeText($("textarea").value);
-            toast("Prompt copied");
-          } catch {
-            $("textarea").select();
-          }
-        };
-        $("[name=file]").onchange = (e) => {
-          const img = $("#preview");
-          URL.revokeObjectURL(img.src);
-          img.hidden = !e.target.files.length;
-          if (!img.hidden) img.src = URL.createObjectURL(e.target.files[0]);
-        };
-      }
-      $("#entry").onsubmit = async (e) => {
-        e.preventDefault();
-        const b = new FormData(e.target);
+    $("textarea").focus();
+    if (!s.auto) {
+      $("#copyPrompt").onclick = async () => {
         try {
-          const image = s.auto ? undefined : await compress(b.get("file"));
-          await update(s.auto ? "submit" : "upload", {
-            prompt: b.get("prompt"),
-            image,
-            round: s.round,
-          });
+          await navigator.clipboard.writeText($("textarea").value);
+          toast("Prompt copied");
         } catch {
-          toast("Try a different image.");
+          $("textarea").select();
         }
       };
+      $("[name=file]").onchange = (e) => {
+        const img = $("#preview");
+        URL.revokeObjectURL(img.src);
+        img.hidden = !e.target.files.length;
+        if (!img.hidden) img.src = URL.createObjectURL(e.target.files[0]);
+      };
     }
-  } else if (s.phase === "retry") {
-    main.innerHTML = `<div class="card"><h2>Too few pictures</h2><p>At least two images need to arrive. No points lost.</p>${startControls(s, "Replay round")}</div>`;
+    $("#entry").onsubmit = async (e) => {
+      e.preventDefault();
+      const b = new FormData(e.target);
+      try {
+        const image = s.auto ? undefined : await compress(b.get("file"));
+        await update(s.auto ? "submit" : "upload", {
+          prompt: b.get("prompt"),
+          image,
+          step: s.step,
+        });
+      } catch {
+        toast("Try a different image.");
+      }
+    };
+  } else if (s.phase === "wait") {
+    main.innerHTML = `<div class="card">${question}<h3>Generating the pictures…</h3></div>`;
+  } else if (s.phase === "final") {
+    const ranked = [...s.players].sort((a, b) => b.score - a.score);
+    main.innerHTML = `<div class="card"><h2>🏆 ${ranked
+      .filter((p) => p.score === ranked[0].score)
+      .map((p) => esc(p.name))
+      .join(
+        " & ",
+      )}</h2><div class="roster">${ranked.map((p) => `<span class="chip">${esc(p.name)} · ${p.score}</span>`).join("")}</div>${startControls(s, "Play again")}</div>`;
   } else {
-    const results = s.phase === "results";
+    const results = s.phase === "reveal";
     const ranked = [...s.players].sort((a, b) => b.score - a.score);
     main.innerHTML =
       question +
@@ -221,15 +234,7 @@ function render(s) {
         .join("") +
       "</div>" +
       (results
-        ? `<div class="card"><h3>${
-            s.round === 3
-              ? "🏆 " +
-                ranked
-                  .filter((p) => p.score === ranked[0].score)
-                  .map((p) => esc(p.name))
-                  .join(" & ")
-              : "Standings"
-          }</h3><div class="roster">${ranked.map((p) => `<span class="chip">${esc(p.name)} · ${p.score}</span>`).join("")}</div>${startControls(s, s.round === 3 ? "Play again" : "Next round")}</div>`
+        ? `<div class="card"><h3>Standings</h3><div class="roster">${ranked.map((p) => `<span class="chip">${esc(p.name)} · ${p.score}</span>`).join("")}</div>${startControls(s, s.q + 1 < s.total ? "Next question" : "Final scores")}</div>`
         : "");
     document
       .querySelectorAll("[data-vote]")

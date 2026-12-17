@@ -15,7 +15,7 @@ test("100 unique cards", () => {
   assert.ok(cards.every((q) => q.length <= 140 && q.endsWith("?")));
 });
 
-test("private Codex jobs, locked ballots, three rounds and rematch", async (t) => {
+test("5-question game: prompts generate in order, vote question by question, thin questions skipped, rematch", async (t) => {
   const mf = new Miniflare(options);
   t.after(() => mf.dispose());
   const url = String(await mf.ready);
@@ -39,49 +39,73 @@ test("private Codex jobs, locked ballots, three rounds and rematch", async (t) =
   const join = (name) => call("join", { code: host.code, name });
   const players = [host, await join("B"), await join("C")];
   assert.equal(await call("start", players[1]), 400);
-  const seen = new Set();
-  for (let i = 0; i < 4; i++) {
-    const s = await call("start", { ...host, question: "injected" });
-    assert.ok(cards.includes(s.question));
-    assert.ok(!seen.has(s.question));
-    seen.add(s.question);
-    if (i === 3) {
-      assert.equal(s.players[0].score, 0);
-      break;
-    }
-    const ids = [];
-    for (const p of players) {
-      const data = { ...p, round: s.round, prompt: "secret" };
-      ids.push((await call("submit", data)).mine);
-      assert.equal(await call("submit", data), 400);
-    }
-    for (let j = 0; j < 3; j++) {
-      assert.equal(
-        await runOne(vm, async (job) => {
-          assert.ok(job.deadline - Date.now() <= 120000);
-          assert.equal(job.prompt, "secret");
-          return "/9j/AA==";
-        }),
-        true,
-      );
-    }
-    assert.equal(await vm("claim"), null);
-    await assert.rejects(vm("result", { id: ids[0] }), /410/);
-    const state = await call("state", host);
-    assert.equal(state.phase, "vote");
-    assert.equal(JSON.stringify(state).includes("secret"), false);
-    assert.equal(JSON.stringify(state).includes(players[1].token), false);
-    assert.equal(await call("vote", { ...host, id: ids[0] }), 400);
-    for (const [j, p] of players.entries()) {
-      const v = await call("vote", { ...p, id: ids[(j + 1) % 3] });
-      if (j === 2) {
-        assert.equal(v.phase, "results");
-        assert.equal(v.entries[0].prompt, "secret");
-        assert.equal(v.players[0].score, 100 * (i + 1));
+  const asked = [];
+  for (let game = 0; game < 2; game++) {
+    let s = await call("start", { ...host, question: "injected" });
+    assert.equal(s.phase, "write");
+    const questions = [];
+    // round-robin, as a real room fills in
+    for (let step = 0; step < 5; step++)
+      for (const [j, p] of players.entries()) {
+        s = await call("state", p);
+        assert.equal(s.step, step);
+        if (j === 0) questions.push(s.question);
+        const data = { ...p, step, prompt: `p${j}q${step}` };
+        assert.ok((await call("submit", data)).step === step + 1);
+        assert.equal(await call("submit", data), 400);
       }
-      assert.equal(await call("vote", { ...p, id: ids[(j + 1) % 3] }), 400);
+    assert.equal(new Set(questions).size, 5);
+    assert.ok(questions.every((q) => cards.includes(q) && !asked.includes(q)));
+    asked.push(...questions);
+    s = await call("state", host);
+    assert.equal(s.phase, "wait");
+    assert.equal(s.question, questions[0]);
+    // the runner takes them in submission order; question 2 gets one picture and is skipped
+    const claimed = [];
+    for (let k = 0; k < 15; k++)
+      assert.ok(
+        await runOne(vm, async (job) => {
+          claimed.push(job.prompt);
+          assert.equal(job.question, questions[+job.prompt.at(-1)]);
+          return job.prompt.endsWith("q1") && job.prompt !== "p0q1"
+            ? undefined
+            : "/9j/AA==";
+        }),
+      );
+    assert.deepEqual(claimed.slice(0, 3), ["p0q0", "p1q0", "p2q0"]);
+    assert.equal(await vm("claim"), null);
+    for (const q of [0, 2, 3, 4]) {
+      const states = [];
+      for (const p of players) states.push(await call("state", p));
+      s = states[0];
+      assert.equal(s.phase, "vote");
+      assert.equal(s.q, q);
+      assert.equal(s.question, questions[q]);
+      assert.equal(s.entries.length, 3);
+      assert.equal(JSON.stringify(s).includes("q" + q), false);
+      assert.equal(JSON.stringify(s).includes(players[1].token), false);
+      assert.equal(await call("vote", { ...host, id: s.mine }), 400);
+      for (const [j, p] of players.entries()) {
+        const v = await call("vote", { ...p, id: states[(j + 1) % 3].mine });
+        if (j === 2) {
+          assert.equal(v.phase, "reveal");
+          assert.deepEqual(
+            v.entries.map((e) => e.prompt).sort(),
+            ["p0", "p1", "p2"].map((x) => x + "q" + q),
+          );
+          assert.ok(v.entries.every((e) => e.votes === 1));
+        }
+      }
+      assert.equal(await call("start", players[1]), 400);
+      s = await call("start", host);
     }
+    assert.equal(s.phase, "final");
+    assert.deepEqual(
+      s.players.map((p) => p.score),
+      [400, 400, 400],
+    );
   }
+  assert.equal((await call("start", host)).players[0].score, 0);
 });
 
 test("Codex CLI isolation, image conversion and hard cutoff", async (t) => {

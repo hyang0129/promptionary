@@ -17,6 +17,12 @@ const shuffle = (list) => {
 };
 const clean = (s, n) => (typeof s === "string" ? s.trim().slice(0, n) : "");
 const ttl = 3 * 3600000;
+// A game: everyone writes the same QUESTIONS prompts one by one, each sent to the runner on submit, then the room votes
+// question by question. WAIT caps how long a question's voting waits on late pictures.
+const QUESTIONS = 5,
+  VOTE = 45000,
+  WAIT = 90000,
+  GRACE = 3000;
 const guests = ["config", "join", "state", "submit", "upload", "vote", "image"];
 // Cloudflare Access (Google sign-in) fronts the site. Every API call but the runner's carries its signed JWT, checked here against
 // the team's certs: RS256, aud = ACCESS_AUD, iss, exp, nbf. Fail closed: without ACCESS_TEAM and ACCESS_AUD nobody is signed in,
@@ -115,7 +121,7 @@ export default {
         );
       req.headers.set("x-email", email);
     }
-    return env.GAME.getByName("party-v1").fetch(req);
+    return env.GAME.getByName("party-v2").fetch(req);
   },
 };
 export class Party extends DurableObject {
@@ -178,29 +184,58 @@ export class Party extends DurableObject {
       r.expires,
     );
   }
+  // Voting for question q: wait for its pictures, skip it with fewer than two.
+  open(r, q, now) {
+    r.q = q;
+    r.order = [];
+    for (const x of r.players) delete x.vote;
+    r.phase = q < QUESTIONS ? "wait" : "final";
+    r.until = q < QUESTIONS ? now + WAIT : 0;
+  }
   advance(r, now) {
     const p = r.players;
-    if (r.phase === "write" && (now >= r.until || p.every((x) => x.job))) {
-      r.phase = "render";
-      r.until = Math.max(now, ...p.map((x) => x.deadline || 0));
+    if (r.phase === "write") {
+      // a missed prompt is skipped; GRACE lets the browser's auto-submit at 0s land
+      for (const x of p)
+        while (x.step < QUESTIONS && now >= x.stepUntil + GRACE) {
+          x.step++;
+          x.stepUntil += r.per;
+        }
+      if (p.every((x) => x.step >= QUESTIONS)) this.open(r, 0, now);
     }
-    for (const x of p)
-      if (x.status === "waiting" && now >= x.deadline) x.status = "timeout";
-    if (r.phase === "render" && !p.some((x) => x.status === "waiting")) {
+    while (r.phase === "wait") {
+      const es = p.map((x) => x.entries[r.q]).filter(Boolean);
+      for (const e of es)
+        if (e.status === "waiting" && now >= r.until) {
+          e.status = "timeout";
+          this.sql("DELETE FROM jobs WHERE id=?", e.job);
+        }
+      if (es.some((e) => e.status === "waiting")) break;
       r.order = shuffle(
-        p.filter((x) => x.status === "ready").map((x) => x.job),
+        es.filter((e) => e.status === "ready").map((e) => e.job),
       );
-      r.phase = r.order.length >= 2 ? "vote" : "retry";
-      r.until = r.phase === "vote" ? now + 45000 : 0;
+      if (r.order.length >= 2) {
+        r.phase = "vote";
+        r.until = now + VOTE;
+      } else this.open(r, r.q + 1, now);
     }
     if (r.phase === "vote" && (now >= r.until || p.every((x) => x.vote))) {
       for (const x of p) {
-        x.votes = p.filter((v) => v.vote && v.vote === x.job).length;
-        x.score += 100 * x.votes;
+        const e = x.entries[r.q];
+        if (!e) continue;
+        e.votes = p.filter((v) => v.vote && v.vote === e.job).length;
+        x.score += 100 * e.votes;
       }
-      r.phase = "results";
+      r.phase = "reveal";
       r.until = 0;
     }
+  }
+  find(r, job) {
+    for (const x of r.players) {
+      const i = x.entries.findIndex((e) => e?.job === job);
+      if (i >= 0) return { x, e: x.entries[i], i };
+    }
+    return {};
   }
   image(job, code, data) {
     if (
@@ -232,12 +267,12 @@ export class Party extends DurableObject {
       )[0];
       if (!job) return json(null);
       const r = this.load(job.room);
-      const x = r.players.find((x) => x.job === job.id);
+      const { e, i } = this.find(r, job.id);
       this.sql("UPDATE jobs SET claimed=1 WHERE id=?", job.id);
       return json({
         id: job.id,
-        question: r.question,
-        prompt: x.prompt,
+        question: r.questions[i],
+        prompt: e.prompt,
         deadline: job.deadline,
         remaining: job.deadline - now,
       });
@@ -250,9 +285,9 @@ export class Party extends DurableObject {
       )[0];
       if (!job) reject("Expired job", 410);
       const r = this.load(job.room),
-        x = r.players.find((x) => x.job === job.id);
+        { e } = this.find(r, job.id);
       if (b.image) this.image(job.id, r.code, b.image);
-      x.status = b.image ? "ready" : "failed";
+      e.status = b.image ? "ready" : "failed";
       this.sql("DELETE FROM jobs WHERE id=?", job.id);
       this.advance(r, now);
       this.save(r);
@@ -284,8 +319,8 @@ export class Party extends DurableObject {
       r = {
         code,
         phase: "lobby",
-        round: 0,
         players: [],
+        per: b.auto ? 60000 : 180000,
         auto: !!b.auto,
         expires: now + ttl,
         deck: shuffle([...cards]),
@@ -306,7 +341,7 @@ export class Party extends DurableObject {
       )
         reject("Pick a unique nickname.");
       const token = id();
-      r.players.push({ name, token, score: 0, id: id() });
+      r.players.push({ name, token, score: 0, id: id(), entries: [] });
       this.save(r);
       return json({ code: r.code, token });
     }
@@ -315,60 +350,64 @@ export class Party extends DurableObject {
     const host = me === r.players[0];
     const before = JSON.stringify(r);
     this.advance(r, now);
-    if (a === "start") {
+    if (a === "start" && host && r.phase === "reveal")
+      this.open(r, r.q + 1, now);
+    else if (a === "start") {
       if (
         !host ||
-        !["lobby", "results", "retry"].includes(r.phase) ||
+        !["lobby", "final"].includes(r.phase) ||
         r.players.length < 3
       )
         reject("Need at least 3 players and the host.");
       if (r.auto && !online) reject("Runner offline. Try again in a moment.");
       this.sql("DELETE FROM pictures WHERE room=?", r.code);
       this.sql("DELETE FROM jobs WHERE room=?", r.code);
-      const reset = r.round === 3 && r.phase === "results";
-      if (reset) r.round = 0;
-      if (r.phase !== "retry") r.round++;
-      if (!r.deck.length) r.deck = shuffle([...cards]);
-      r.question = r.deck.pop();
-      r.order = [];
-      r.players = r.players.map(({ name, token, id, score }) => ({
+      if (r.deck.length < QUESTIONS) r.deck = shuffle([...cards]);
+      r.questions = r.deck.splice(-QUESTIONS);
+      r.players = r.players.map(({ name, token, id }) => ({
         name,
         token,
         id,
-        score: reset ? 0 : score,
+        score: 0,
+        step: 0,
+        stepUntil: now + r.per,
+        entries: [],
       }));
       me = r.players[0];
+      r.order = [];
+      r.q = 0;
       r.phase = "write";
-      r.until = now + (r.auto ? 60000 : 180000);
+      r.until = 0;
     } else if (a === "submit" || a === "upload") {
       if (
         r.phase !== "write" ||
-        me.job ||
-        r.auto !== (a === "submit") ||
-        b.round !== r.round
+        me.step >= QUESTIONS ||
+        b.step !== me.step ||
+        r.auto !== (a === "submit")
       )
-        reject("Submission closed.");
-      me.prompt = clean(b.prompt, 240);
-      if (!me.prompt) reject("Enter your prompt.");
-      me.job = id();
+        reject("Time’s up for that one.");
+      const e = { job: id(), prompt: clean(b.prompt, 240) };
+      if (!e.prompt) reject("Enter your prompt.");
       if (r.auto) {
-        me.status = "waiting";
-        me.deadline = now + 120000;
+        e.status = "waiting";
+        // the room's WAIT cap decides lateness; this only bounds a stuck queue
         this.sql(
           "INSERT INTO jobs VALUES(?,?,?,0)",
-          me.job,
+          e.job,
           r.code,
-          me.deadline,
+          now + 600000,
         );
       } else {
-        this.image(me.job, r.code, b.image);
-        me.status = "ready";
+        this.image(e.job, r.code, b.image);
+        e.status = "ready";
       }
+      me.entries[me.step++] = e;
+      me.stepUntil = now + r.per;
     } else if (a === "vote") {
       if (
         r.phase !== "vote" ||
         me.vote ||
-        me.job === b.id ||
+        me.entries[r.q]?.job === b.id ||
         !r.order.includes(b.id)
       )
         reject("Choose another entry.");
@@ -388,29 +427,31 @@ export class Party extends DurableObject {
     } else if (a !== "state") reject("Unknown action");
     this.advance(r, now);
     if (before !== JSON.stringify(r)) this.save(r);
+    const writing = r.phase === "write";
     return json({
       code: r.code,
       host,
       auto: r.auto,
       phase: r.phase,
-      round: r.round,
-      question: r.question,
-      until: r.until,
+      q: r.q,
+      total: QUESTIONS,
+      step: me.step,
+      question: writing ? r.questions[me.step] : r.questions?.[r.q],
+      until: writing ? me.stepUntil : r.until,
       now,
       invite: r.invite,
-      mine: me.job,
-      status: me.status,
+      mine: me.entries[r.q]?.job,
       vote: me.vote,
       players: r.players.map((x) => ({
         name: x.name,
         score: x.score,
-        submitted: !!x.job,
+        submitted: writing && x.step >= QUESTIONS,
         voted: !!x.vote,
       })),
       entries: r.order.map((id) => {
-        const x = r.players.find((x) => x.job === id);
-        return r.phase === "results"
-          ? { id, name: x.name, prompt: x.prompt, votes: x.votes }
+        const { x, e } = this.find(r, id);
+        return r.phase === "reveal"
+          ? { id, name: x.name, prompt: e.prompt, votes: e.votes }
           : { id };
       }),
     });

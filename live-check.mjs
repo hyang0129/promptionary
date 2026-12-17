@@ -1,5 +1,5 @@
-// Live check: one automatic round on the deployed game. The host signs in with the Access service token, two guests join by the
-// QR link without sign-in and the homen runner makes three real images (subscription use). On homen:
+// Live check: one automatic game on the deployed site. The host signs in with the Access service token, two guests join by the
+// QR link without sign-in, everyone sends 5 prompts and the homen runner makes 15 real images (subscription use). On homen:
 // node --env-file=$HOME/.config/promptionary/access.env --env-file=$HOME/.config/promptionary/worker.env live-check.mjs
 const H = "https://promptionary.hooong-yang.workers.dev";
 const svc = {
@@ -59,42 +59,47 @@ const api = (i, path, extra = {}) =>
     { ...players[i][0], ...extra },
     players[i][1],
   );
-const s = await api(0, "start");
-console.log(at(), "round", s.round, "question:", s.question);
-const prompts = [
-  "a raccoon concierge handing out tiny keys",
-  "an inflatable flamingo filing a noise complaint",
-  "a disco ball greenhouse full of cacti",
+await api(0, "start");
+const subjects = [
+  "a raccoon concierge",
+  "an inflatable flamingo",
+  "a disco ball greenhouse",
 ];
-const mine = [];
-for (let i = 0; i < 3; i++)
-  mine.push(
-    (await api(i, "submit", { round: s.round, prompt: prompts[i] })).mine,
-  );
+for (let step = 0; step < 5; step++)
+  for (let i = 0; i < 3; i++) {
+    const { question } = await api(i, "state");
+    if (i === 0) console.log(at(), "Q" + (step + 1), question);
+    await api(i, "submit", {
+      step,
+      prompt: `${subjects[i]}, answer ${step + 1}`,
+    });
+  }
+console.log(at(), "all prompts sent");
 let st;
 for (;;) {
-  st = await api(1, "state");
-  if (!["write", "render"].includes(st.phase)) break;
-  await new Promise((r) => setTimeout(r, 3000));
-}
-console.log(at(), "phase", st.phase, "entries", st.entries.length);
-if (st.phase === "vote") {
-  for (const e of st.entries)
-    console.log(
-      "  image",
-      e.id.slice(0, 8),
-      await api(2, "image", { id: e.id }),
-      "bytes as text",
-    );
-  for (let i = 0; i < 3; i++) {
-    const pick = st.entries.find((e) => e.id !== mine[i]);
-    st = await api(i, "vote", { id: pick.id });
+  st = await api(0, "state");
+  if (st.phase === "final") break;
+  if (st.phase === "vote") {
+    console.log(at(), "vote Q" + (st.q + 1), st.entries.length, "pictures");
+    for (const e of st.entries) await api(2, "image", { id: e.id });
+    const mine = [];
+    for (let i = 0; i < 3; i++) mine.push((await api(i, "state")).mine);
+    for (let i = 0; i < 3; i++)
+      st = await api(i, "vote", {
+        id: st.entries.find((e) => e.id !== mine[i]).id,
+      });
   }
-  console.log(at(), "phase", st.phase);
-  for (const e of st.entries)
-    console.log("  ", e.name, e.votes, "votes:", e.prompt);
-  console.log(
-    "scores",
-    st.players.map((p) => p.name + " " + p.score).join(", "),
-  );
+  if (st.phase === "reveal") {
+    console.log(
+      at(),
+      "reveal",
+      st.entries.map((e) => `${e.name} ${e.votes}`).join(", "),
+    );
+    await api(0, "start");
+  } else await new Promise((r) => setTimeout(r, 3000));
 }
+console.log(
+  at(),
+  "final",
+  st.players.map((p) => p.name + " " + p.score).join(", "),
+);
