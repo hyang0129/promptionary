@@ -17,6 +17,59 @@ const shuffle = (list) => {
 };
 const clean = (s, n) => (typeof s === "string" ? s.trim().slice(0, n) : "");
 const ttl = 3 * 3600000;
+// Cloudflare Access (Google sign-in) fronts the site. Every API call but the runner's carries its signed JWT, checked here against
+// the team's certs: RS256, aud = ACCESS_AUD, iss, exp, nbf. Fail closed: without ACCESS_TEAM and ACCESS_AUD nobody is signed in,
+// except DEV_EMAIL, which only dev.js sets.
+const keys = new Map();
+const b64 = (s) =>
+  Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) =>
+    c.charCodeAt(0),
+  );
+const RS256 = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+// ponytail: an unknown kid refetches the certs; only signed-in requests get past Access. Rate-limit if that changes.
+async function key(team, kid) {
+  if (!keys.has(kid)) {
+    const res = await fetch("https://" + team + "/cdn-cgi/access/certs");
+    if (!res.ok) return null;
+    for (const jwk of (await res.json()).keys ?? [])
+      if (jwk.kid && jwk.kty === "RSA")
+        keys.set(
+          jwk.kid,
+          await crypto.subtle.importKey("jwk", jwk, RS256, false, ["verify"]),
+        );
+  }
+  return keys.get(kid) ?? null;
+}
+export async function who(req, env) {
+  const { ACCESS_TEAM: team, ACCESS_AUD: aud } = env;
+  if (!team || !aud) return env.DEV_EMAIL || null;
+  try {
+    const [h, p, s, extra] = (
+      req.headers.get("Cf-Access-Jwt-Assertion") || ""
+    ).split(".");
+    if (!s || extra !== undefined) return null;
+    const head = JSON.parse(new TextDecoder().decode(b64(h)));
+    if (head.alg !== "RS256" || typeof head.kid !== "string") return null;
+    const k = await key(team, head.kid);
+    const signed = new TextEncoder().encode(h + "." + p);
+    if (!k || !(await crypto.subtle.verify(RS256, k, b64(s), signed)))
+      return null;
+    const c = JSON.parse(new TextDecoder().decode(b64(p))),
+      now = Date.now() / 1000;
+    if (
+      ![c.aud].flat().includes(aud) ||
+      c.iss !== "https://" + team ||
+      !(c.exp > now) ||
+      (c.nbf !== undefined && !(c.nbf <= now)) ||
+      typeof c.email !== "string" ||
+      !c.email
+    )
+      return null;
+    return c.email.toLowerCase();
+  } catch {
+    return null;
+  }
+}
 export default {
   async fetch(req, env) {
     const { pathname, origin } = new URL(req.url);
@@ -36,12 +89,23 @@ export default {
       return new Response(null, { status: 403 });
     if (!req.headers.get("content-type")?.startsWith("application/json"))
       return new Response(null, { status: 415 });
-    if (
-      pathname.startsWith("/api/vm/") &&
-      (!env.RUNNER_SECRET ||
-        req.headers.get("authorization") !== "Bearer " + env.RUNNER_SECRET)
-    )
-      return new Response(null, { status: 403 });
+    req = new Request(req);
+    req.headers.delete("x-email");
+    if (pathname.startsWith("/api/vm/")) {
+      if (
+        !env.RUNNER_SECRET ||
+        req.headers.get("authorization") !== "Bearer " + env.RUNNER_SECRET
+      )
+        return new Response(null, { status: 403 });
+    } else {
+      const email = await who(req, env);
+      if (!email)
+        return Response.json(
+          { error: "Sign in again: reload the page." },
+          { status: 403 },
+        );
+      req.headers.set("x-email", email);
+    }
     return env.GAME.getByName("party-v1").fetch(req);
   },
 };
@@ -190,11 +254,11 @@ export class Party extends DurableObject {
     const name = clean(b.name, 18);
     let r;
     if (a === "create") {
-      const ip = req.headers.get("cf-connecting-ip") || "local";
-      this.sql("DELETE FROM limits WHERE ip=? AND until<=?", ip, now);
+      const user = req.headers.get("x-email");
+      this.sql("DELETE FROM limits WHERE ip=? AND until<=?", user, now);
       const count = this.sql(
         "INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip) DO UPDATE SET n=n+1 RETURNING n",
-        ip,
+        user,
         now + 600000,
       )[0].n;
       if (count > 15) return json({ error: "Too many rooms. Try later." });

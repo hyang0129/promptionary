@@ -1,0 +1,17 @@
+# systemd user unit for the Codex runner on homen (see RUNNER.md): the runner and Codex run inside jail.sh.
+# Install: ln -s /work/hong/promptionary/promptionary-runner.service ~/.config/systemd/user/ && systemctl --user daemon-reload
+[Unit]
+Description=Promptionary Codex runner
+After=network-online.target
+
+[Service]
+Environment=STATE=/work/hong/promptionary-runner ENV_FILE=%h/.config/promptionary/runner.env PATH=%h/.local/bin:/usr/bin
+ExecStart=/work/hong/promptionary/jail.sh node --env-file=${ENV_FILE} runner.js
+Restart=on-failure
+RestartSec=30
+NoNewPrivileges=yes
+MemoryMax=4G
+TasksMax=256
+
+[Install]
+WantedBy=default.target

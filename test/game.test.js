@@ -121,3 +121,78 @@ echo '{"type":"thread.started","thread_id":"11111111-1111-1111-1111-111111111111
   );
   assert.ok(Date.now() - start < 2000);
 });
+
+test("Google sign-in: only a valid Access token reaches the game", async (t) => {
+  const team = "team.cloudflareaccess.com",
+    aud = "app-aud";
+  const { publicKey, privateKey } = await crypto.subtle.generateKey(
+    {
+      name: "RSASSA-PKCS1-v1_5",
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: "SHA-256",
+    },
+    true,
+    ["sign", "verify"],
+  );
+  const jwk = {
+    ...(await crypto.subtle.exportKey("jwk", publicKey)),
+    kid: "k1",
+  };
+  const { DEV_EMAIL, ...bindings } = options.bindings;
+  const mf = new Miniflare({
+    ...options,
+    bindings: { ...bindings, ACCESS_TEAM: team, ACCESS_AUD: aud },
+    outboundService: (req) =>
+      req.url === `https://${team}/cdn-cgi/access/certs`
+        ? Response.json({ keys: [jwk] })
+        : new Response(null, { status: 404 }),
+  });
+  t.after(() => mf.dispose());
+  const url = String(await mf.ready);
+  const b64 = (x) => Buffer.from(x).toString("base64url");
+  const token = async (claims, kid = "k1") => {
+    const now = Math.floor(Date.now() / 1000);
+    const body =
+      b64(JSON.stringify({ alg: "RS256", kid })) +
+      "." +
+      b64(
+        JSON.stringify({
+          aud: [aud],
+          iss: `https://${team}`,
+          exp: now + 60,
+          email: "A@gmail.com",
+          ...claims,
+        }),
+      );
+    const sig = await crypto.subtle.sign(
+      "RSASSA-PKCS1-v1_5",
+      privateKey,
+      new TextEncoder().encode(body),
+    );
+    return body + "." + b64(sig);
+  };
+  const status = async (jwt, path = "config") =>
+    (
+      await fetch(url + "api/" + path, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-email": "spoof@gmail.com",
+          ...(jwt && { "Cf-Access-Jwt-Assertion": jwt }),
+        },
+        body: "{}",
+      })
+    ).status;
+  assert.equal(await status(null), 403);
+  assert.equal(await status(await token({ aud: ["other"] })), 403);
+  assert.equal(await status(await token({ iss: "https://evil" })), 403);
+  assert.equal(await status(await token({ exp: 1 })), 403);
+  assert.equal(await status(await token({ email: "" })), 403);
+  assert.equal(await status(await token({}, "k2")), 403);
+  const good = await token({});
+  assert.equal(await status(good.slice(0, -4) + "AAAA"), 403);
+  assert.equal(await status(good), 200);
+  assert.equal(await status(good, "vm/ping"), 403);
+  await client(url, "local-runner")("ping");
+});

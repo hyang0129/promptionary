@@ -12,7 +12,7 @@ Everyone sees the same question, like **What’s just outside the frame of this 
 4. Pick another player’s image within 45 seconds. Tap a picture to enlarge it. Each vote earns 100 points. Names, prompts and scores appear once everyone votes or time runs out. With fewer than two successful images the host can retry the round.
 5. Highest total after three rounds wins. Tied players share the win. The host can start a rematch with the same group.
 
-The public site supports uploads immediately. Automatic generation requires a [connected Codex runner](RUNNER.md) and a host key. No player account or install is required.
+Players sign in with Google through Cloudflare Access. Entry uses the same Owner only and Players lists as How Many Waifus, so a player approved there can play here too (approve with How Many Waifus' ⚙️ Admin → Players, or in Zero Trust → Access → Policies). The Worker checks the Access token on every API call (`who()` in worker.js) and limits room creation per account. Uploads work right away. Automatic generation also needs the [Codex runner on homen](RUNNER.md) and the host key.
 
 Only invite people you trust. The gallery shows submissions directly to everyone in the room. There is no pre-screening for streams. Anyone with the code can join until play starts. Reload the same tab to reconnect. Closing it can lose your seat. Rooms expire three hours after creation. Images are removed when the next round starts or during expiry cleanup. In automatic rooms the question and prompt go to the configured VM and Codex.
 
@@ -26,7 +26,7 @@ npm test
 npm run dev
 ```
 
-Open http://127.0.0.1:3000 in three separate tabs. Changes require restarting the local emulator. Tests use Miniflare with SQLite Durable Objects and a simulated Codex executable. No AI credentials or live generations are involved.
+Open http://127.0.0.1:3000 in three separate tabs. Locally every tab is signed in as `dev@local` (DEV_EMAIL in dev.js). Changes require restarting the local emulator. Tests use Miniflare with SQLite Durable Objects and a simulated Codex executable. No AI credentials or live generations are involved.
 
 - `public/` contains the HTML, CSS, illustrations and browser code. Fonts are embedded at build time with their OFL licenses.
 - `cards.js` contains the question deck. The server chooses every question.
@@ -38,4 +38,4 @@ Open http://127.0.0.1:3000 in three separate tabs. Changes require restarting th
 
 Run `npm run build` to produce a single module at `dist/worker.mjs`. The module includes all static assets. Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in your shell with Worker edit access. Run `npm run deploy` to update the existing Worker. Use `npm run deploy -- --first` only for a new Worker to apply the initial SQLite migration. Enable the workers.dev route or add a custom domain in Workers & Pages → promptionary → Settings → Domains & Routes. The browser uses same-origin API paths and builds invites from the current domain.
 
-The deployment script preserves Worker secrets. Never commit credentials, host keys or Codex auth files.
+The deployment script preserves Worker secrets: RUNNER_SECRET, HOST_KEY, ACCESS_TEAM (`shiny-queen-3ffa.cloudflareaccess.com`) and ACCESS_AUD (the promptionary Access app's AUD tag). Without both ACCESS values every API call is refused. A second Access app on `/api/vm` bypasses sign-in for the runner, which RUNNER_SECRET guards. Never commit credentials, host keys or Codex auth files.
