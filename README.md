@@ -6,11 +6,21 @@ Everyone sees the same question, like **What’s just outside the frame of this 
 
 ## Play
 
-1. Pick **Host game**, enter a nickname and create a room. Send the invite link or five-letter code to friends. Keep the host tab open. The host also plays.
-2. Start the game. Everyone gets the same 5 questions from a shuffled deck. Questions don’t repeat until the deck runs out.
+1. Pick **Host game**. To play here, enter a nickname and create a room. For a TV, see below. Share the guest QR or invite link with friends. Signed-in players can also join by room code. Keep the host tab open.
+2. Tap **Start game** to show the rules, then **Start question 1** when everyone’s ready. Everyone gets the same 5 questions from a shuffled deck. Questions don’t repeat until the deck runs out.
 3. Answer them one by one at your own pace. In an automatic room you get 60 seconds per prompt, one shot. What you've typed sends itself at 0, and each prompt starts generating the moment it's sent. In an upload room, copy each prompt to your favorite image generator and upload the result within three minutes.
 4. When everyone has finished question 5, voting goes question by question. Pick another player’s image within 45 seconds. Tap a picture to enlarge it. Each vote earns 100 points. Names and prompts appear once everyone votes or time runs out, and the host moves on. Voting on a question waits up to 90 seconds for late pictures. A question with fewer than two pictures is skipped.
 5. Highest total after 5 questions wins. Tied players share the win. The host can start a rematch with the same group.
+
+## Play on a TV
+
+On a computer connected to the TV, choose **Host game** and check **Use this screen as display only**. Scan the first QR with your phone and sign in with the same Google account that created the room. Pick a nickname. The TV switches to a guest QR and you control the game from your phone. All eight seats are available for players.
+
+Already hosting on your phone? Use **Copy TV link** in the lobby and open it in a TV browser or cast just that tab. Anyone with this link can watch and see the lobby invite. **Mirroring your entire phone shows your private prompts and votes.** If you only have one screen, stop mirroring before you play.
+
+The TV follows the earliest question anyone is still answering and shows the time left for the last player on that question. Follow your own phone’s timer. Picture numbers match on every device.
+
+## Access
 
 Players sign in with Google through Cloudflare Access. Entry uses the same Owner only and Players lists as How Many Waifus, so a player approved there can play here too (approve with How Many Waifus' ⚙️ Admin → Players, or in Zero Trust → Access → Policies). The Worker checks the Access token on every API call (`who()` in worker.js) and limits room creation per account. Guests don't need an account: the lobby shows a QR code (and Copy invite link) for `/play?room=CODE&k=KEY`, where KEY is the room's random invite key. Access lets `/play` and `/api/guest/*` through without sign-in. The Worker lets a guest join only the room that key belongs to, and only use the seat it gets back. Guests can't host or reach the runner. An Access service token ("promptionary automated checks", credentials in `~/.config/promptionary/access.env` on homen) counts as signed in, so scripts can host. `live-check.mjs` plays one automatic round on the live site with it. Uploads work right away. Automatic generation also needs the [Codex runner on homen](RUNNER.md).
 

@@ -431,3 +431,410 @@ small {
     font-size: 0.83rem;
   }
 }
+
+.mode {
+  font: 1.06rem Fredoka;
+  margin-bottom: 6px;
+}
+#device {
+  margin-bottom: 16px;
+}
+.check input {
+  flex-shrink: 0;
+  accent-color: var(--purple);
+}
+.links {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+.qr svg {
+  padding: 7%;
+}
+.instructions ol {
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  counter-reset: step;
+}
+.instructions li {
+  display: flex;
+  gap: 0.7em;
+  align-items: center;
+  margin: 1.1em 0;
+  counter-increment: step;
+}
+.instructions li::before,
+.picture span {
+  font: 1.2em/1.6 Fredoka;
+  text-align: center;
+  width: 1.6em;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--pink);
+  border: 0.08em solid;
+  box-shadow: 0 0.07em;
+}
+.instructions li::before {
+  content: counter(step);
+}
+.instructions li:nth-child(2)::before {
+  background: #91efc6;
+}
+.instructions li:nth-child(3)::before {
+  background: #ffdc53;
+}
+.picture {
+  position: relative;
+}
+.picture span {
+  position: absolute;
+  top: -0.25em;
+  left: -0.25em;
+  background: #ffdc53;
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .room {
+    padding: 74px 12px 24px;
+  }
+  .room .qr svg {
+    width: min(57vw, 26vh);
+    margin: 0 auto;
+    padding: 5%;
+  }
+  .room .roster {
+    margin: 12px 0;
+    gap: 6px;
+  }
+  .gallery {
+    gap: 22px;
+  }
+  .gallery article {
+    padding: 7px;
+  }
+  .gallery img {
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .gallery h3,
+  .gallery p {
+    margin: 8px;
+  }
+  .room.vote main > h3 {
+    font-size: 1.12rem;
+  }
+  .gallery button {
+    padding: 11px;
+  }
+}
+
+/* Shared screen. Scale the room to the TV and leave the controls on phones. */
+.tv {
+  padding: 0;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: min(2.2vw, 4vh);
+}
+.tv header {
+  display: none;
+}
+.tv main {
+  width: 100%;
+  padding: 2.3vh 1.6vw;
+}
+.tv h1 {
+  font-size: 5.8vw;
+  margin-bottom: 6vh;
+}
+.tv h2 {
+  font-size: 3.5vw;
+  text-wrap: balance;
+}
+.tv p {
+  margin: 1em auto 0;
+  max-width: 38em;
+  text-wrap: balance;
+}
+.tv .card {
+  width: 78vw;
+  padding: 2.5vw;
+  border-width: 0.28vw;
+  border-radius: 2vw;
+  box-shadow: 0.45vw 0.55vw;
+}
+.tv .instructions {
+  font-size: min(2vw, 3.5vh);
+}
+.tv .instructions p {
+  color: var(--purple);
+}
+.tv-lobby {
+  display: grid;
+  grid-template-columns: 40% 60%;
+  align-items: center;
+}
+.tv-lobby section {
+  padding: 0 2vw;
+}
+.tv .ticket {
+  width: min(34vw, 63vh);
+  padding: 2.6vh;
+}
+.tv .qr svg {
+  width: 100%;
+  margin: 2vh 0;
+  padding: 8%;
+  border-radius: 1.2vw;
+}
+.tv .code {
+  font-size: 4.8vw;
+  line-height: 1;
+}
+.lineup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.7vh 1.2vw;
+  margin: 3vh auto;
+}
+.lineup > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1vw;
+  padding: 1.6vh 1.4vw;
+  background: var(--paper);
+  border: 0.2vw solid;
+  box-shadow: 0.2vw 0.28vw;
+  border-radius: 1.2vw;
+  font: 2.2vw/1.15 Fredoka;
+  overflow-wrap: anywhere;
+}
+.tv-lobby .lineup > div {
+  justify-content: center;
+  font-size: 1.9vw;
+}
+.tv-lobby .lineup > div:first-child {
+  background: var(--pink);
+}
+.writing,
+.winners {
+  width: 86vw;
+  margin: auto;
+}
+.writing .timer {
+  font: 2.6vw Fredoka;
+  padding: 0.25em 0.8em;
+  border: 0.16vw solid;
+  margin-bottom: 3vh;
+}
+.lineup small {
+  white-space: nowrap;
+  font-size: 1.65vw;
+}
+.lineup .long {
+  font-size: min(0.78em, 1.7vw);
+}
+.lineup .done,
+.lineup .winner {
+  background: #91efc6;
+}
+.winners .lineup > div {
+  font-size: 2.6vw;
+  padding: 2vh 1.5vw;
+}
+.lineup b,
+.totals b {
+  color: var(--purple);
+}
+
+/* One row of up to four square pictures, two balanced rows beyond that.
+   The gallery consumes whatever height the question and footer leave. */
+.wall {
+  height: 95.4vh;
+  height: 95.4dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 2vh;
+}
+.headline {
+  display: grid;
+  grid-template-columns: 10vw 1fr 10vw;
+  gap: 1.3vw;
+  align-items: center;
+}
+.headline h2 {
+  font-size: 2.55vw;
+  margin: 0;
+}
+.headline span,
+.vote-hint span {
+  background: var(--pink);
+  border: 0.16vw solid var(--ink);
+  border-radius: 3vw;
+  padding: 0.2em 0.5em;
+  font: 2vw Fredoka;
+  box-shadow: 0 0.15vw var(--ink);
+}
+.headline span:last-child {
+  background: var(--ink);
+  color: white;
+}
+.tiles {
+  --cols: var(--columns);
+  --lines: var(--rows);
+  --gap: 1.25vw;
+  display: flex;
+  justify-content: center;
+  align-content: center;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  min-height: 0;
+}
+.tiles article {
+  container-type: inline-size;
+  width: calc((100% + var(--gap)) / var(--cols) - var(--gap));
+  height: calc((100% + var(--gap)) / var(--lines) - var(--gap));
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.tiles .picture {
+  min-height: 0;
+  margin: 0 auto;
+  aspect-ratio: var(--ratio, 1);
+  max-height: calc(100cqw / var(--ratio, 1));
+  max-width: 100%;
+  height: 100%;
+}
+.tiles img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  border: 0.22vw solid var(--ink);
+  border-radius: 1vw;
+  box-shadow: 0.16vw 0.24vw var(--ink);
+  background: var(--paper);
+}
+.tiles .picture span {
+  font-size: 2vw;
+  left: -0.32em;
+}
+.vote-hint {
+  font: 2.1vw Fredoka;
+  padding-bottom: 0.35vh;
+}
+.vote-hint span {
+  margin-left: 1vw;
+  background: #91efc6;
+  font-size: 1.7vw;
+}
+.caption {
+  flex-shrink: 0;
+  padding-top: 1.3vh;
+}
+.caption h3 {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.35em;
+  color: var(--purple);
+  font-size: 1.7vw;
+  margin-bottom: 0.3vh;
+}
+.caption h3 span {
+  color: var(--ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.quote {
+  font-size: 1.32vw;
+  line-height: 1.2;
+  height: 2.4em;
+  overflow: hidden;
+}
+.quote p {
+  margin: 0 auto;
+}
+.totals {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 1vw;
+  align-items: center;
+  background: var(--paper);
+  padding: 0.7vh 1vw;
+  border: 0.18vw solid;
+  border-radius: 1vw;
+  font-size: 1.36vw;
+}
+.totals div {
+  display: flex;
+  gap: 0.4em;
+  min-width: 0;
+}
+.totals span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (orientation: portrait) {
+  .tv {
+    font-size: 4vw;
+  }
+  .tv-lobby {
+    grid-template-columns: 1fr;
+    gap: 5vh;
+  }
+  .tv .ticket {
+    width: 60vw;
+  }
+  .tv h1 {
+    font-size: 9vw;
+    margin-bottom: 3vh;
+  }
+  .tv h2 {
+    font-size: 5vw;
+  }
+  .tv .instructions,
+  .tv-lobby .lineup > div,
+  .lineup > div,
+  .winners .lineup > div {
+    font-size: 3.7vw;
+  }
+  .lineup .long {
+    font-size: 0.8em;
+  }
+  .lineup small {
+    font-size: 2.8vw;
+  }
+  .tiles {
+    --cols: 2;
+    --lines: var(--portrait-rows);
+  }
+  .tiles:not(:has(:nth-child(3))) {
+    --cols: 1;
+  }
+  .caption h3,
+  .vote-hint,
+  .vote-hint span,
+  .tiles .picture span {
+    font-size: 3.8vw;
+  }
+  .quote,
+  .totals {
+    font-size: 3vw;
+  }
+  .totals {
+    flex-wrap: wrap;
+  }
+  .headline {
+    grid-template-columns: 16vw 1fr 16vw;
+  }
+  .headline span {
+    font-size: 3vw;
+  }
+}

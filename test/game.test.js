@@ -252,4 +252,120 @@ test("Google sign-in: only a valid Access token reaches the game", async (t) => 
     ["A", "B"],
   );
   assert.equal(await post("guest/start", b), 403);
+
+  const screen = await post("create", { display: true }, good);
+  const phone = { code: screen.code, name: "Host" };
+  const other = await token({ email: "other@gmail.com" });
+  assert.equal(await post("join", phone, other), 403);
+  assert.equal(await post("guest/join", phone, good), 403);
+  const seat = await post("join", phone, good);
+  assert.equal((await post("state", seat, good)).host, true);
+  const lobby = await post("state", screen, good);
+  const guest = await post("guest/join", {
+    ...phone,
+    name: "Guest",
+    invite: lobby.invite,
+    host: true,
+  });
+  assert.equal((await post("guest/state", guest)).host, false);
+  assert.equal(await post("guest/start", guest), 403);
+});
+
+test("display room: the host plays on a phone, the TV can only watch", async (t) => {
+  const mf = new Miniflare(options);
+  t.after(() => mf.dispose());
+  const url = String(await mf.ready);
+  const post = async (path, body) => {
+    const res = await fetch(url + "api/" + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) return res.status;
+    return path.endsWith("image")
+      ? res.headers.get("content-type")
+      : res.json();
+  };
+  const screen = await post("create", { display: true });
+  const { code } = screen;
+  const state = () => post("state", screen);
+  const empty = await state();
+  assert.deepEqual(empty.players, []);
+  assert.equal(empty.host, false);
+  assert.equal(empty.display, true);
+  assert.equal(empty.invite, undefined);
+  assert.equal(
+    await post("guest/join", { code, name: "Guest", invite: screen.token }),
+    403,
+  );
+  assert.equal(await post("join", { ...screen, name: "Display" }), 403);
+  const host = await post("join", { code, name: "Host" });
+  const lobby = await post("state", host);
+  assert.equal(lobby.host, true);
+  assert.equal(lobby.displayToken, screen.token);
+  const { invite } = lobby;
+  const join = (name) => post("guest/join", { code, invite, name });
+  const players = [host, await join("B"), await join("C")];
+  const guest = await post("guest/state", players[1]);
+  assert.equal(guest.host, false);
+  assert.equal(guest.displayToken, undefined);
+  assert.equal((await state()).players.length, 3);
+  assert.equal(await post("start", { code, token: invite }), 401);
+  assert.equal(await post("start", screen), 403);
+  assert.equal(await post("rules", screen), 403);
+  assert.equal(await post("guest/rules", players[1]), 403);
+  assert.equal((await post("rules", host)).phase, "rules");
+  for (const p of [screen, ...players]) {
+    const rules = await post("state", p);
+    assert.equal(rules.phase, "rules");
+    assert.equal(rules.until, 0);
+    assert.equal(rules.question, undefined);
+  }
+  assert.equal(await join("Late"), 400);
+  const first = await post("start", host);
+  const upload = (p, step) =>
+    post("upload", { ...p, step, image: "/9j/AA==", prompt: "secret " + step });
+  assert.equal(await upload(screen, 0), 403);
+  assert.equal(await post("submit", { ...screen, step: 0, prompt: "hi" }), 403);
+  await upload(host, 0);
+  await upload(host, 1);
+  const writing = await state();
+  assert.equal(writing.question, first.question);
+  assert.equal(writing.until, first.until);
+  assert.equal(writing.players[0].sent, true);
+  assert.equal(writing.players[0].progress, 2);
+  assert.equal(writing.players[1].sent, false);
+  assert.equal(JSON.stringify(writing).includes("secret"), false);
+  for (let step = 0; step < 5; step++) {
+    for (const p of players) if (p !== host || step >= 2) await upload(p, step);
+    if (step === 0) assert.equal((await state()).step, 1);
+  }
+  for (let q = 0; q < 5; q++) {
+    const vote = await post("guest/state", screen);
+    assert.equal(vote.phase, "vote");
+    assert.equal(vote.host, false);
+    assert.equal(vote.mine, undefined);
+    assert.equal(vote.vote, undefined);
+    const { entries } = await post("state", host);
+    assert.deepEqual(vote.entries, entries);
+    assert.ok(entries.every((e) => Object.keys(e).length === 1));
+    const id = entries[0].id;
+    assert.equal(await post("guest/image", { ...screen, id }), "image/jpeg");
+    assert.equal(await post("guest/vote", { ...screen, id }), 403);
+    for (const p of players) {
+      const { mine } = await post("state", p);
+      await post("vote", { ...p, id: entries.find((e) => e.id !== mine).id });
+    }
+    const reveal = await state();
+    assert.equal(reveal.phase, "reveal");
+    assert.ok(
+      reveal.entries.every((e) => e.prompt === "secret " + q && e.name),
+    );
+    assert.equal(await post("start", screen), 403);
+    await post("start", host);
+  }
+  assert.equal((await state()).phase, "final");
+  assert.equal((await post("rules", host)).phase, "rules");
+  assert.equal((await post("start", host)).phase, "write");
+  assert.equal((await state()).step, 0);
 });

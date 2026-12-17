@@ -321,6 +321,7 @@ export class Party extends DurableObject {
         code,
         phase: "lobby",
         players: [],
+        displayToken: id(),
         per: b.auto ? 60000 : 180000,
         auto: !!b.auto,
         expires: now + ttl,
@@ -330,33 +331,59 @@ export class Party extends DurableObject {
           .map((n) => n.toString(16).padStart(2, "0"))
           .join(""),
       };
+      if (b.display) {
+        // Reserve the first seat for the creator's signed-in phone. The
+        // host QR contains just the room code, never a bearer credential.
+        r.creator = user;
+        this.save(r);
+        return json({ code, token: r.displayToken, display: true });
+      }
     } else r = this.load(clean(b.code, 5));
+    const display = !!r.displayToken && b.token === r.displayToken;
+    if (display && a !== "state" && a !== "image")
+      reject("The display is read-only.", 403);
     if (["join", "create"].includes(a)) {
       if (r.phase !== "lobby" || r.players.length >= 8)
         reject("That room has started or is full.");
       if (!req.headers.get("x-email") && b.invite !== r.invite)
         reject("Scan the room's QR code again.", 403);
+      if (r.creator && req.headers.get("x-email") !== r.creator)
+        reject(
+          "The host must join first with the account that created the room.",
+          403,
+        );
       if (
         !name ||
         r.players.some((x) => x.name.toLowerCase() === name.toLowerCase())
       )
         reject("Pick a unique nickname.");
       const token = id();
+      delete r.creator;
       r.players.push({ name, token, score: 0, id: id(), entries: [] });
       this.save(r);
       return json({ code: r.code, token });
     }
     let me = r.players.find((x) => x.token === b.token);
-    if (!me) reject("Rejoin this room.", 401);
-    const host = me === r.players[0];
+    if (!me && !display) reject("Rejoin this room.", 401);
+    const host = !display && me === r.players[0];
     const before = JSON.stringify(r);
     this.advance(r, now);
     if (a === "start" && host && r.phase === "reveal")
       this.open(r, r.q + 1, now);
-    else if (a === "start") {
+    else if (
+      a === "rules" &&
+      host &&
+      ["lobby", "final"].includes(r.phase) &&
+      r.players.length >= 3
+    ) {
+      // Pause before starting the writing clocks. Automated clients can
+      // still start directly from the lobby.
+      r.phase = "rules";
+      r.until = 0;
+    } else if (a === "start") {
       if (
         !host ||
-        !["lobby", "final"].includes(r.phase) ||
+        !["lobby", "rules", "final"].includes(r.phase) ||
         r.players.length < 3
       )
         reject("Need at least 3 players and the host.");
@@ -429,24 +456,41 @@ export class Party extends DurableObject {
     this.advance(r, now);
     if (before !== JSON.stringify(r)) this.save(r);
     const writing = r.phase === "write";
+    // Phones advance independently. Show the earliest outstanding question
+    // and the last deadline for it, not a particular player's private state.
+    const step =
+      display && writing ? Math.min(...r.players.map((x) => x.step)) : me?.step;
+    const until =
+      display && writing
+        ? Math.max(
+            ...r.players.filter((x) => x.step === step).map((x) => x.stepUntil),
+          )
+        : me?.stepUntil;
     return json({
       code: r.code,
       host,
+      display,
+      displayToken:
+        host && r.phase === "lobby" && req.headers.has("x-email")
+          ? r.displayToken
+          : undefined,
       auto: r.auto,
       phase: r.phase,
       q: r.q,
       total: QUESTIONS,
-      step: me.step,
-      question: writing ? r.questions[me.step] : r.questions?.[r.q],
-      until: writing ? me.stepUntil : r.until,
+      step,
+      question: writing ? r.questions[step] : r.questions?.[r.q],
+      until: writing ? until : r.until,
       now,
-      invite: r.invite,
-      mine: me.entries[r.q]?.job,
-      vote: me.vote,
+      invite: r.phase === "lobby" && !r.creator ? r.invite : undefined,
+      mine: me?.entries[r.q]?.job,
+      vote: me?.vote,
       players: r.players.map((x) => ({
         name: x.name,
         score: x.score,
         submitted: writing && x.step >= QUESTIONS,
+        progress: display && writing ? x.step : undefined,
+        sent: display && writing ? !!x.entries[step] : undefined,
         voted: !!x.vote,
       })),
       entries: r.order.map((id) => {
