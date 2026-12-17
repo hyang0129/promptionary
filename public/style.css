@@ -294,6 +294,14 @@ small {
   font: 2.6rem Fredoka;
   color: var(--purple);
 }
+.qr svg {
+  display: block;
+  width: min(60vw, 40vh, 320px);
+  height: auto;
+  margin: 12px auto 4px;
+  background: #fff;
+  border-radius: 12px;
+}
 .roster {
   display: flex;
   gap: 10px;

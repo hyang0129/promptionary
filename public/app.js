@@ -122,6 +122,13 @@ async function update(path = "state", data = {}) {
     busy = false;
   }
 }
+// qrcode-generator (MIT) is prepended to this script by build.js.
+function qr(text) {
+  const q = qrcode(0, "M");
+  q.addData(text);
+  q.make();
+  return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+}
 function startControls(s, label) {
   return s.host
     ? `<form id="start"><button class="primary" ${s.players.length < 3 ? "disabled" : ""}>${s.players.length < 3 ? "Waiting for 3 players" : label}</button></form>`
@@ -134,15 +141,16 @@ function render(s) {
   const title = "<h1>Promptionary</h1>";
   const question = `<span class="timer">Round ${s.round} / 3 ${s.until ? ' · <span id="clock"></span>' : ""}</span><h2>${esc(s.question)}</h2>`;
   if (s.phase === "lobby") {
+    const invite = location.origin + "/?room=" + s.code;
     main.innerHTML =
       title +
-      `<div class="card"><small>ROOM CODE</small><div class="code">${s.code}</div><button id="copy" class="quiet">Copy invite link</button><div id="roster" class="roster"></div><small>${s.auto ? "Automatic AI generation" : "Bring your own AI images"} · 3 rounds</small>${startControls(s, "Start game")}</div>`;
+      `<div class="card"><small>ROOM CODE</small><div class="code">${s.code}</div><div class="qr" aria-label="QR code: scan to join">${qr(invite)}</div><small>Scan to join</small><button id="copy" class="quiet">Copy invite link</button><div id="roster" class="roster"></div><small>${s.auto ? "Automatic AI generation" : "Bring your own AI images"} · 3 rounds</small>${startControls(s, "Start game")}</div>`;
     $("#copy").onclick = async () => {
       try {
-        await navigator.clipboard.writeText(location.href);
+        await navigator.clipboard.writeText(invite);
         toast("Invite copied!");
       } catch {
-        prompt("Invite link", location.href);
+        prompt("Invite link", invite);
       }
     };
   } else if (s.phase === "write" || s.phase === "render") {

@@ -20,7 +20,12 @@ const licenses = ["fredoka", "nunito"]
 const html =
   read("public/index.html")
     .replace("/*STYLE*/", () => css)
-    .replace("/*SCRIPT*/", () => read("public/app.js")) +
+    .replace(
+      "/*SCRIPT*/",
+      () =>
+        read("node_modules/qrcode-generator/dist/qrcode.js") +
+        read("public/app.js"),
+    ) +
   "\n<!--" +
   licenses +
   "-->";

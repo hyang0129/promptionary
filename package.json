@@ -16,7 +16,8 @@
     "@fontsource/fredoka": "^5.3.1",
     "@fontsource/nunito": "^5.3.1",
     "miniflare": "^4.20260730.0",
-    "prettier": "^3.10.3"
+    "prettier": "^3.10.3",
+    "qrcode-generator": "^2.0.4"
   },
   "engines": {
     "node": ">=24.2.0"
