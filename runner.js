@@ -20,7 +20,7 @@ export async function generate(
   { home = codexHome, binary = "codex" } = {},
 ) {
   const dir = await mkdtemp(join(tmpdir(), "promptionary-"));
-  let artifactDir, timer;
+  let artifactDir, timer, failure, last;
   try {
     // Leave time for JPEG conversion and the POST. Never start an expired job.
     const budget = Math.min(120000, job.deadline - Date.now()) - 2000;
@@ -69,18 +69,21 @@ export async function generate(
       child.once("close", (code) =>
         code === 0 && !timedOut
           ? resolve()
-          : reject(Error(timedOut ? "timeout" : "codex failed")),
+          : reject(Error(timedOut ? "timeout" : failure || "codex failed")),
       );
     });
     const lines = createInterface({ input: child.stdout });
     lines.on("line", (line) => {
       try {
         const event = JSON.parse(line);
+        last = line.slice(0, 300);
         if (
           event.type === "thread.started" &&
           /^[a-f0-9-]{36}$/i.test(event.thread_id)
         )
           artifactDir = join(home, "generated_images", event.thread_id);
+        if (/error|failed/.test(event.type))
+          failure = JSON.stringify(event).slice(0, 300);
       } catch {}
     });
     child.stdin.on("error", () => {});
@@ -91,10 +94,10 @@ export async function generate(
     await done;
     clearTimeout(timer);
     if (!artifactDir) throw Error("missing thread");
-    const file = (await readdir(artifactDir, { withFileTypes: true })).find(
-      (f) => f.isFile() && f.name.endsWith(".png"),
-    );
-    if (!file) throw Error("no image");
+    const file = (
+      await readdir(artifactDir, { withFileTypes: true }).catch(() => [])
+    ).find((f) => f.isFile() && f.name.endsWith(".png"));
+    if (!file) throw Error("no image: " + last);
     const bytes = await sharp(join(artifactDir, file.name), {
       limitInputPixels: 16000000,
     })
@@ -145,8 +148,8 @@ async function processJob(post, job, start, render) {
   let image;
   try {
     image = await render(job);
-  } catch {
-    console.warn("Generation failed or timed out", job.id);
+  } catch (e) {
+    console.warn("Generation failed", job.id, e.message);
   }
   const left = job.deadline - Date.now();
   if (left > 0)
