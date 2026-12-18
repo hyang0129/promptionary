@@ -324,6 +324,7 @@ export class Party extends DurableObject {
         displayToken: id(),
         per: b.auto ? 60000 : 180000,
         auto: !!b.auto,
+        layout: b.layout === "gallery" ? "gallery" : "classic",
         expires: now + ttl,
         deck: shuffle([...cards]),
         order: [],
@@ -475,6 +476,7 @@ export class Party extends DurableObject {
           ? r.displayToken
           : undefined,
       auto: r.auto,
+      layout: r.layout ?? "classic",
       phase: r.phase,
       q: r.q,
       total: QUESTIONS,

@@ -58,7 +58,14 @@ function home(host = false) {
  <form class="card">${claiming ? "<h3>Join on your host phone</h3>" : guest ? "" : `<div class="tabs"><button type="button" class="${host ? "" : "active"}" id="join">Join game</button><button type="button" class="${host ? "active" : ""}" id="create">Host game</button></div>`}
  ${host ? `<label class="check mode"><input type="checkbox" name="display">Use this screen as display only</label><small id="device"></small>` : ""}
  <label>Nickname<input required maxlength="18" name="name" placeholder="Pick a fun name" value="${esc(name)}" autocomplete="off"></label>
- ${host ? `<p>5 questions · 3–8 players</p><div id="auto" ${online ? "" : "hidden"}><label class="check"><input type="checkbox" name="auto" ${online ? "checked" : ""}>Generate automatically with Codex</label><small>Untick to have everyone make their own image and upload it.</small></div>` : `<label>Room code<input name="code" autocomplete="off" required minlength="5" maxlength="5" placeholder="ABCDE" value="${esc(code)}"></label>`}
+ ${
+   host
+     ? `<fieldset class="layouts"><legend>Player layout</legend>
+ <label class="check"><input type="radio" name="layout" value="classic" checked>Classic · Scroll through pictures</label>
+ <label class="check"><input type="radio" name="layout" value="gallery">Gallery · Compare, then tap to vote</label>
+ </fieldset><p>5 questions · 3–8 players</p><div id="auto" ${online ? "" : "hidden"}><label class="check"><input type="checkbox" name="auto" ${online ? "checked" : ""}>Generate automatically with Codex</label><small>Untick to have everyone make their own image and upload it.</small></div>`
+     : `<label>Room code<input name="code" autocomplete="off" required minlength="5" maxlength="5" placeholder="ABCDE" value="${esc(code)}"></label>`
+ }
  <button class="primary">${host ? "Create room" : "Join room"} <span>→</span></button></form>`;
   if (!guest && !claiming) {
     $("#join").onclick = () => home(false);
@@ -274,6 +281,132 @@ function renderDisplay(s, question) {
     }
   }
 }
+// Keep all pictures mounted so the normal image loader can fill them even
+// while a player browses. Only the reveal state contains names and prompts.
+function renderGallery(s) {
+  document.body.classList.add("compact");
+  const reveal = s.phase === "reveal";
+  const entries = s.entries;
+  const ranked = [...s.players].sort((a, b) => b.score - a.score);
+  const first = reveal
+    ? entries.reduce(
+        (best, e, i) => (e.votes > entries[best].votes ? i : best),
+        0,
+      )
+    : -1;
+  main.innerHTML = `<section class="round-head">
+    <div><strong>Question ${s.q + 1} / ${s.total}</strong>${reveal ? "<strong>Prompt reveal</strong>" : '<strong id="clock"></strong>'}</div>
+    <h2>${esc(s.question)}</h2>
+    ${reveal ? "" : `<div><span role="status">${s.vote ? "Vote locked ✓" : "Pick the funniest"}</span><span id="progress"></span></div>`}
+  </section>
+  <div class="choices">${entries
+    .map(
+      (
+        e,
+        i,
+      ) => `<button type="button" data-pick="${i}" aria-label="Picture ${i + 1}${e.id === s.mine ? ", yours" : e.id === s.vote ? ", your pick" : ""}">
+    <img data-image="${e.id}" alt="Picture ${i + 1}"><b>${i + 1}</b>
+    ${e.id === s.mine ? "<span>Yours</span>" : e.id === s.vote ? "<span>Your pick ✓</span>" : ""}</button>`,
+    )
+    .join("")}</div>
+  <p id="hint">${s.vote ? "Waiting for the room…" : "Tap a picture to enlarge it and vote."}</p>
+  <section id="detail" hidden>
+    <div id="caption" aria-live="polite"></div>
+    ${
+      reveal
+        ? `<div class="authors">${entries.map((e, i) => `<button data-author="${i}">${i + 1} · ${esc(e.name)}</button>`).join("")}</div>`
+        : `<div class="browse"><button id="prev" aria-label="Previous picture">←</button>
+    <button class="primary" id="cast"></button><button id="next" aria-label="Next picture">→</button></div>
+    <button id="all">All ${entries.length} pictures</button>
+    <small>${s.vote ? "Waiting for the room…" : "One vote. Your choice is final."}</small>`
+    }
+  </section>
+  ${
+    reveal
+      ? `<section id="scores" class="card" hidden><h3>Standings</h3>
+  ${ranked.map((p) => `<div><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join("")}</section>
+  <footer><button id="standings" aria-expanded="false">Standings</button>
+  ${s.host ? startControls(s, s.q + 1 < s.total ? "Next question" : "Final scores") : "<small>Waiting for the host…</small>"}</footer>`
+      : ""
+  }`;
+  const tiles = [...main.querySelectorAll("[data-pick]")];
+  const authors = [...main.querySelectorAll("[data-author]")];
+  let selected;
+  let voting = false;
+  function refreshVote() {
+    if (selected < 0 || !tiles[0].isConnected) return;
+    const img = tiles[selected].querySelector("img");
+    const cast = $("#cast");
+    const own = entries[selected].id === s.mine;
+    cast.textContent = s.vote
+      ? "Voted for #" + (entries.findIndex((x) => x.id === s.vote) + 1) + " ✓"
+      : own
+        ? "Your entry"
+        : voting
+          ? "Voting…"
+          : !img.naturalWidth
+            ? "Loading…"
+            : "Vote for #" + (selected + 1);
+    cast.disabled = !!s.vote || own || voting || !img.naturalWidth;
+  }
+  function show(index) {
+    selected = index;
+    const e = entries[index];
+    $(".choices").classList.toggle("expanded", !!e);
+    $("#detail").hidden = !e;
+    $("#hint").hidden = !!e;
+    tiles.forEach((tile, i) => {
+      tile.hidden = !!e && i !== index;
+      tile.disabled = !!e;
+    });
+    if (reveal) {
+      $("#caption").innerHTML =
+        `<div><strong>#${index + 1} · ${esc(e.name)}</strong><b>+${100 * e.votes} pts</b></div><p>“${esc(e.prompt)}”</p>`;
+      authors.forEach((button, i) =>
+        button.setAttribute("aria-pressed", i === index),
+      );
+    } else if (e) refreshVote();
+    window.scrollTo(0, 0);
+  }
+  if (reveal) {
+    authors.forEach((button, i) => (button.onclick = () => show(i)));
+    $("#standings").onclick = () => {
+      const scores = $("#scores");
+      scores.hidden = !scores.hidden;
+      $(".choices").hidden = $("#detail").hidden = !scores.hidden;
+      $("#standings").textContent = scores.hidden
+        ? "Standings"
+        : "Back to reveal";
+      $("#standings").setAttribute("aria-expanded", !scores.hidden);
+      window.scrollTo(0, 0);
+    };
+  } else {
+    tiles.forEach(
+      (tile, i) =>
+        (tile.onclick = () => {
+          show(i);
+          $("#prev").focus({ preventScroll: true });
+        }),
+    );
+    $("#prev").onclick = () =>
+      show((selected + entries.length - 1) % entries.length);
+    $("#next").onclick = () => show((selected + 1) % entries.length);
+    $("#all").onclick = () => {
+      const tile = tiles[selected];
+      show(-1);
+      tile.focus();
+    };
+    for (const tile of tiles) tile.querySelector("img").onload = refreshVote;
+    $("#cast").onclick = async () => {
+      voting = true;
+      refreshVote();
+      await update("vote", { id: entries[selected].id });
+      voting = false;
+      if (tiles[0].isConnected) refreshVote();
+    };
+  }
+  show(first);
+}
 function render(s) {
   if ($("#zoom").open) $("#zoom").close();
   for (const [id, url] of images) {
@@ -293,7 +426,7 @@ function render(s) {
     const invite = inviteLink(s);
     main.innerHTML =
       title +
-      `<div class="card"><small>ROOM CODE</small><div class="code">${s.code}</div><div class="qr" aria-label="QR code: scan to join">${qr(invite)}</div><small>Scan to join</small><div class="links"><button id="copy" class="quiet">Copy invite link</button>${s.displayToken ? '<button id="tv-link" class="quiet">Copy TV link</button>' : ""}</div><div id="roster" class="roster"></div><small>${s.auto ? "AI draws · 60s per prompt" : "Upload images · 3 min per prompt"} · 5 questions</small>${startControls(s, "Start game")}</div>`;
+      `<div class="card"><small>ROOM CODE</small><div class="code">${s.code}</div><div class="qr" aria-label="QR code: scan to join">${qr(invite)}</div><small>Scan to join</small><div class="links"><button id="copy" class="quiet">Copy invite link</button>${s.displayToken ? '<button id="tv-link" class="quiet">Copy TV link</button>' : ""}</div><div id="roster" class="roster"></div><small>${s.auto ? "AI draws · 60s per prompt" : "Upload images · 3 min per prompt"} · 5 questions · ${s.layout === "gallery" ? "Gallery" : "Classic"}</small>${startControls(s, "Start game")}</div>`;
     $("#copy").onclick = () => copyLink(invite, "Invite link");
     if ($("#tv-link"))
       $("#tv-link").onclick = () =>
@@ -355,6 +488,8 @@ function render(s) {
       .join(
         " & ",
       )}</h2><div class="roster">${ranked.map((p) => `<span class="chip">${esc(p.name)} · ${p.score}</span>`).join("")}</div>${startControls(s, "Play again")}</div>`;
+  } else if (s.layout === "gallery") {
+    renderGallery(s);
   } else {
     const results = s.phase === "reveal";
     const ranked = [...s.players].sort((a, b) => b.score - a.score);

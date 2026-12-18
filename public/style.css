@@ -838,3 +838,207 @@ small {
     font-size: 3vw;
   }
 }
+
+.layouts {
+  border: 2px solid #d8d0f1;
+  border-radius: 14px;
+  margin: 16px 0;
+  padding: 0 12px;
+  min-width: 0;
+}
+.layouts legend {
+  font: 1rem Fredoka;
+}
+.layouts label {
+  margin: 10px 0;
+  font-size: 0.83rem;
+}
+
+/* Optional player gallery. The TV keeps its own wall and picture order. */
+.room.compact {
+  padding: 58px 14px 14px;
+  align-items: start;
+}
+.compact header {
+  padding: 10px 4vw;
+}
+.compact main {
+  width: min(100%, 900px);
+  font-size: 16px;
+}
+.round-head,
+.compact footer {
+  position: sticky;
+  background: #ffdc53;
+  z-index: 2;
+  margin: 0 -14px;
+  padding: 8px 14px 10px;
+}
+.round-head {
+  top: 0;
+  text-align: left;
+}
+.round-head div,
+.compact footer,
+#caption div,
+#scores div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.round-head strong,
+#caption strong {
+  font: 1.1rem Fredoka;
+}
+.round-head h2 {
+  font-size: clamp(1.1rem, 5.4vw, 1.65rem);
+  margin: 6px 0;
+}
+.round-head div {
+  font-size: 0.8rem;
+}
+.compact #clock {
+  background: var(--ink);
+  color: white;
+  border-radius: 22px;
+  padding: 4px 12px;
+  font-size: 1rem;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+.choices button {
+  position: relative;
+  padding: 0;
+  height: clamp(116px, 17.5svh, 225px);
+  background: var(--paper);
+  overflow: hidden;
+  border-width: 2px;
+}
+.choices img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.choices b,
+.choices span {
+  position: absolute;
+  background: var(--paper);
+  border: 2px solid;
+  border-radius: 20px;
+  font: 16px/26px Fredoka;
+}
+.choices b {
+  left: 5px;
+  top: 5px;
+  width: 30px;
+}
+.choices span {
+  bottom: 5px;
+  right: 5px;
+  padding: 0 8px;
+  font-size: 14px;
+  background: var(--pink);
+}
+.compact #hint {
+  font-size: 15px;
+}
+.choices.expanded,
+#detail {
+  width: min(100%, 560px);
+  margin: 6px auto;
+}
+.choices.expanded {
+  display: block;
+}
+.expanded button {
+  width: 100%;
+  height: min(92vw, 52svh, 560px);
+  opacity: 1;
+  cursor: default;
+}
+.browse,
+.authors {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+}
+.browse {
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+}
+#detail button,
+.compact footer button {
+  font-size: 1rem;
+  min-height: 46px;
+  margin: 0;
+  padding: 8px;
+}
+#detail #all {
+  width: 100%;
+  margin-bottom: 12px;
+}
+#caption {
+  background: var(--paper);
+  border: 2px solid;
+  border-radius: 16px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding: 14px;
+  margin-top: 10px;
+}
+#caption b {
+  color: var(--purple);
+  white-space: nowrap;
+}
+#caption p {
+  margin: 8px 0 0;
+  font-size: 1rem;
+}
+.authors {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#detail .authors button {
+  font-size: 0.83rem;
+  overflow-wrap: anywhere;
+  padding: 5px;
+}
+.authors [aria-pressed="true"] {
+  background: var(--pink);
+}
+#scores div {
+  border-top: 1px solid #d8d0f1;
+  padding: 10px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.compact footer {
+  bottom: 0;
+  border-top: 2px solid;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+  margin-top: 16px;
+}
+.compact footer > * {
+  flex: 1;
+  min-width: 0;
+}
+@media (min-width: 680px) {
+  .choices {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .choices:not(.expanded) button {
+    height: clamp(150px, 30svh, 250px);
+  }
+}
+@media (max-height: 480px) {
+  .round-head {
+    position: static;
+  }
+  .expanded button {
+    height: 65svh;
+  }
+}

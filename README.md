@@ -12,6 +12,13 @@ Everyone sees the same question, like **What’s just outside the frame of this 
 4. When everyone has finished question 5, voting goes question by question. Pick another player’s image within 45 seconds. Tap a picture to enlarge it. Each vote earns 100 points. Names and prompts appear once everyone votes or time runs out, and the host moves on. Voting on a question waits up to 90 seconds for late pictures. A question with fewer than two pictures is skipped.
 5. Highest total after 5 questions wins. Tied players share the win. The host can start a rematch with the same group.
 
+## Player layouts
+
+Choose a layout under **Host game** before creating the room. It applies to everyone’s voting and reveal screens, including rematches. The shared TV keeps its full gallery and matching picture numbers.
+
+- **Classic** (default) lets players scroll through pictures and vote underneath each one.
+- **Gallery** shows a grid. Tap a picture, use the arrows to compare, then press **Vote for #** to lock your vote. The reveal opens on a top-scoring picture. Tap names to read each prompt, or open **Standings** to see totals.
+
 ## Play on a TV
 
 On a computer connected to the TV, choose **Host game** and check **Use this screen as display only**. Scan the first QR with your phone and sign in with the same Google account that created the room. Pick a nickname. The TV switches to a guest QR and you control the game from your phone. All eight seats are available for players.

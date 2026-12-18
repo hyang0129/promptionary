@@ -39,6 +39,7 @@ test("5-question game: prompts generate in order, vote question by question, thi
   for (let game = 0; game < 2; game++) {
     let s = await call("start", { ...host, question: "injected" });
     assert.equal(s.phase, "write");
+    assert.equal(s.layout, "classic");
     const questions = [];
     // round-robin, as a real room fills in
     for (let step = 0; step < 5; step++)
@@ -286,7 +287,7 @@ test("display room: the host plays on a phone, the TV can only watch", async (t)
       ? res.headers.get("content-type")
       : res.json();
   };
-  const screen = await post("create", { display: true });
+  const screen = await post("create", { display: true, layout: "gallery" });
   const { code } = screen;
   const state = () => post("state", screen);
   const empty = await state();
@@ -302,12 +303,14 @@ test("display room: the host plays on a phone, the TV can only watch", async (t)
   const host = await post("join", { code, name: "Host" });
   const lobby = await post("state", host);
   assert.equal(lobby.host, true);
+  assert.equal(lobby.layout, "gallery");
   assert.equal(lobby.displayToken, screen.token);
   const { invite } = lobby;
   const join = (name) => post("guest/join", { code, invite, name });
   const players = [host, await join("B"), await join("C")];
   const guest = await post("guest/state", players[1]);
   assert.equal(guest.host, false);
+  assert.equal(guest.layout, "gallery");
   assert.equal(guest.displayToken, undefined);
   assert.equal((await state()).players.length, 3);
   assert.equal(await post("start", { code, token: invite }), 401);
@@ -343,6 +346,7 @@ test("display room: the host plays on a phone, the TV can only watch", async (t)
   for (let q = 0; q < 5; q++) {
     const vote = await post("guest/state", screen);
     assert.equal(vote.phase, "vote");
+    assert.equal(vote.layout, "gallery");
     assert.equal(vote.host, false);
     assert.equal(vote.mine, undefined);
     assert.equal(vote.vote, undefined);
@@ -368,4 +372,5 @@ test("display room: the host plays on a phone, the TV can only watch", async (t)
   assert.equal((await post("rules", host)).phase, "rules");
   assert.equal((await post("start", host)).phase, "write");
   assert.equal((await state()).step, 0);
+  assert.equal((await post("guest/state", players[1])).layout, "gallery");
 });
