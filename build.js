@@ -1,5 +1,8 @@
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 const read = (path) => fs.readFileSync(path, "utf8");
+const generator = read("generator.mjs");
+const digest = createHash("sha256").update(generator).digest("hex");
 const font = (name, n) =>
   fs.readFileSync(
     "node_modules/@fontsource/" +
@@ -24,7 +27,7 @@ const html =
       "/*SCRIPT*/",
       () =>
         read("node_modules/qrcode-generator/dist/qrcode.js") +
-        read("public/app.js"),
+        read("public/app.js").replace("GENERATOR_SHA256", digest),
     ) +
   "\n<!--" +
   licenses +
@@ -51,7 +54,12 @@ export const script = read("worker.js")
   )
   .replace(
     /import .* from ['"]\.\/page.js['"];?/,
-    () => "const home=" + JSON.stringify(html) + ";",
+    () =>
+      "const home=" +
+      JSON.stringify(html) +
+      ";\nconst generator=" +
+      JSON.stringify(generator) +
+      ";",
   );
 fs.mkdirSync("dist", { recursive: true });
 fs.writeFileSync("dist/worker.mjs", script);

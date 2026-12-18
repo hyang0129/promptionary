@@ -452,20 +452,20 @@ small {
 .qr svg {
   padding: 7%;
 }
-.instructions ol {
+.rules-list {
   padding: 0;
   list-style: none;
   text-align: left;
   counter-reset: step;
 }
-.instructions li {
+.rules-list li {
   display: flex;
   gap: 0.7em;
   align-items: center;
   margin: 1.1em 0;
   counter-increment: step;
 }
-.instructions li::before,
+.rules-list li::before,
 .picture span {
   font: 1.2em/1.6 Fredoka;
   text-align: center;
@@ -476,13 +476,13 @@ small {
   border: 0.08em solid;
   box-shadow: 0 0.07em;
 }
-.instructions li::before {
+.rules-list li::before {
   content: counter(step);
 }
-.instructions li:nth-child(2)::before {
+.rules-list li:nth-child(2)::before {
   background: #91efc6;
 }
-.instructions li:nth-child(3)::before {
+.rules-list li:nth-child(3)::before {
   background: #ffdc53;
 }
 .picture {
@@ -1175,4 +1175,145 @@ select {
   .with-photo .round-head {
     position: static;
   }
+}
+
+/* Personal image generation on players' phones. */
+.generator {
+  background: #e9e1ff;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  padding: 12px;
+  margin: 12px 0;
+  font-size: 0.9rem;
+}
+.generator h3 {
+  margin-bottom: 6px;
+}
+.generator small {
+  color: var(--ink);
+}
+.generator.ready {
+  background: #c5f5df;
+}
+.generator.manual,
+.write .generator:not(.setup) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 0 8px;
+  padding: 5px 8px;
+}
+.generator.manual {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.steps {
+  text-align: left;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  margin: 12px 0;
+  padding-left: 1.45em;
+}
+.steps li {
+  padding-left: 3px;
+  margin-bottom: 6px;
+}
+.steps li::marker {
+  color: #4c29b8;
+  font: 1.05rem Fredoka;
+}
+.steps b {
+  color: #43249c;
+}
+.pair-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  margin: 0 0 12px;
+}
+#open-codex,
+#copy-task {
+  display: inline-block;
+  text-decoration: none;
+  border-radius: 14px;
+  padding: 10px 12px;
+  min-height: 44px;
+  margin: 0;
+}
+#open-codex,
+#copy-task.primary {
+  color: white;
+  border: 2.5px solid var(--ink);
+  background: var(--purple);
+  box-shadow: 0 3px var(--ink);
+  font: 1.05rem Fredoka;
+}
+.text-action,
+.invite summary {
+  cursor: pointer;
+  font: 0.85rem Nunito;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 10px 4px;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: none;
+  color: #41257f;
+}
+.generator .text-action {
+  margin-bottom: -5px;
+}
+.invite {
+  border-top: 2px solid #e0dbcc;
+  margin-top: 12px;
+}
+.lobby .card:has(.generator) .qr svg {
+  width: min(48vw, 25vh, 220px);
+}
+.lobby .card > p {
+  margin: 8px 0 0;
+}
+.problem {
+  padding: 9px 12px;
+  margin: 0 auto 12px;
+  border-radius: 10px;
+  background: #ffd7c3;
+  color: var(--ink);
+  font-size: 0.86rem;
+}
+#pair-clock {
+  display: inline-block;
+  min-width: 2.2em;
+}
+@media (max-width: 360px) {
+  .lobby h1 {
+    font-size: 1.8rem;
+    margin-bottom: 12px;
+  }
+  .lobby .card {
+    padding: 12px;
+  }
+  .lobby .card > h2 {
+    font-size: 1.35rem;
+    margin-bottom: 8px;
+  }
+  .generator.setup {
+    padding: 10px;
+  }
+  .pair-actions {
+    gap: 6px;
+  }
+  #open-codex,
+  #copy-task.quiet {
+    font-size: 0.85rem;
+    padding: 10px 8px;
+  }
+}
+.generator .checkmark {
+  color: #086842;
 }

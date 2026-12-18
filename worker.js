@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { photos, assets } from "./photos.js";
 import { cards, partyCards } from "./cards.js";
-import { home } from "./page.js";
+import { home, generator } from "./page.js";
 
 const json = (data) =>
   Response.json(data, { headers: { "Cache-Control": "no-store" } });
@@ -24,6 +24,31 @@ const QUESTIONS = 5,
   VOTE = 45000,
   WAIT = 90000,
   GRACE = 3000;
+const guests = [
+  "config",
+  "join",
+  "state",
+  "submit",
+  "upload",
+  "vote",
+  "image",
+  "connect",
+  "disconnect",
+  "draw",
+  "pair",
+  "task",
+  "finish",
+];
+const connected = (g, now) => g?.secret && now - g.seen < 30000;
+function generatorStatus(player, now) {
+  const g = player?.generator;
+  if (player?.drawFailed) return "failed";
+  if (g?.expired) return "expired";
+  if (!g?.secret) return;
+  if (g.job?.claim) return "drawing";
+  if (!connected(g, now)) return "offline";
+  return g.job ? "queued" : "connected";
+}
 const subjects = (field) => [...new Set(photos.map((p) => p[field]))];
 const pictureOptions = {
   packs: subjects("pack"),
@@ -53,7 +78,6 @@ function deal(r) {
   r.questions = shuffle(hand);
 }
 const lookup = (id) => photos.find((p) => p.id === id);
-const guests = ["config", "join", "state", "submit", "upload", "vote", "image"];
 // Cloudflare Access (Google sign-in) fronts the site. Every API call but the runner's carries its signed JWT, checked here against
 // the team's certs: RS256, aud = ACCESS_AUD, iss, exp, nbf. Fail closed: without ACCESS_TEAM and ACCESS_AUD nobody is signed in,
 // except DEV_EMAIL, which only dev.js sets.
@@ -112,6 +136,14 @@ export async function who(req, env) {
 export default {
   async fetch(req, env) {
     const { pathname, origin } = new URL(req.url);
+    if (req.method === "GET" && pathname === "/api/guest/generator.mjs")
+      return new Response(generator, {
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
     // Only published deck pictures live here. Player images require a seat.
     const photo = pathname.match(/^\/api\/guest\/photo\/(p\d{3})\.jpg$/);
     if (req.method === "GET" && photo && assets[photo[1]])
@@ -200,7 +232,9 @@ export class Party extends DurableObject {
       const action = new URL(req.url).pathname.slice(5);
       if (action === "create" && (await this.ctx.storage.getAlarm()) === null)
         await this.ctx.storage.setAlarm(Date.now() + 600000);
-      const max = ["upload", "vm/result"].includes(action) ? 990000 : 2048;
+      const max = ["upload", "vm/result", "finish"].includes(action)
+        ? 990000
+        : 2048;
       if (Number(req.headers.get("content-length") || Infinity) > max)
         reject("Request too large", 413);
       const b = await req.json().catch(() => null);
@@ -238,12 +272,13 @@ export class Party extends DurableObject {
   }
   advance(r, now) {
     const p = r.players;
+    for (const x of p)
+      if (x.generator?.expires <= now) x.generator = { expired: true };
     if (r.phase === "write") {
       // a missed prompt is skipped; GRACE lets the browser's auto-submit at 0s land
       for (const x of p)
         while (x.step < QUESTIONS && now >= x.stepUntil + GRACE) {
-          x.step++;
-          x.stepUntil += r.per;
+          this.nextStep(x, x.stepUntil + r.per);
         }
       if (p.every((x) => x.step >= QUESTIONS)) this.open(r, 0, now);
     }
@@ -273,6 +308,111 @@ export class Party extends DurableObject {
       r.phase = "reveal";
       r.until = 0;
     }
+  }
+  nextStep(x, until) {
+    x.step++;
+    x.stepUntil = until;
+    delete x.draft;
+    delete x.drawFailed;
+    if (x.generator) delete x.generator.job;
+    if (x.step >= QUESTIONS) delete x.generator;
+  }
+  acceptPicture(r, x, entry, data, now) {
+    this.image(entry.job, r.code, data);
+    x.entries[x.step] = { ...entry, status: "ready" };
+    this.nextStep(x, now + r.per);
+  }
+  // The cloud task has its own capability. It cannot act as a player, see
+  // room state, or claim work from the shared VM queue.
+  personal(a, b, r, now, req) {
+    if (a === "pair") {
+      const limit = "pair:" + (req.headers.get("cf-connecting-ip") || "local");
+      this.sql("DELETE FROM limits WHERE ip=? AND until<=?", limit, now);
+      const { n } = this.sql(
+        "INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip) DO UPDATE SET n=n+1 RETURNING n",
+        limit,
+        now + 60000,
+      )[0];
+      // Return errors here so failed attempts count in the transaction.
+      if (n > 60)
+        return Response.json({ error: "Try again later." }, { status: 429 });
+      const x = r.players.find((p) => b.pin && p.generator?.pin === b.pin);
+      if (!x || x.generator.expires <= now)
+        return Response.json(
+          { error: "Pairing code expired. Copy a new task." },
+          { status: 403 },
+        );
+      x.generator = { secret: id(), seen: now };
+      this.save(r);
+      return json({ secret: x.generator.secret });
+    }
+    // Repeating a delivery after losing the HTTP response is harmless,
+    // including on the last step when the live pairing has been removed.
+    if (
+      a === "finish" &&
+      b.secret &&
+      b.id &&
+      r.players.some(
+        (p) => p.receipt?.secret === b.secret && p.receipt.id === b.id,
+      )
+    )
+      return json({
+        ok: true,
+        done: !r.players.some((p) => p.generator?.secret === b.secret),
+      });
+    const x = r.players.find(
+      (p) => b.secret && p.generator?.secret === b.secret,
+    );
+    if (!x) reject("Generator disconnected.", 410);
+    const g = x.generator;
+    g.seen = now;
+    const job = g.job;
+    let result;
+    if (a === "task") {
+      const claim = clean(b.claim, 40);
+      if (!claim) reject("Missing claim ID.");
+      // The browser's grace period is too late to start a new picture.
+      if (!job || now >= x.stepUntil) result = { idle: true };
+      else if (job.claim && job.claim !== claim)
+        reject("Already drawing this picture.", 409);
+      else {
+        job.claim = claim;
+        const key = r.questions[x.step];
+        const photo = lookup(key);
+        result = {
+          id: job.id,
+          question: photo?.question ?? key,
+          photo: photo?.id,
+          prompt: x.draft,
+          remaining: x.stepUntil - now,
+        };
+      }
+    } else {
+      if (
+        !job?.claim ||
+        job.id !== b.id ||
+        r.phase !== "write" ||
+        now >= x.stepUntil
+      )
+        reject("Picture expired.", 409);
+      if (b.failed === true) {
+        delete x.generator;
+        x.drawFailed = true;
+      } else {
+        this.acceptPicture(
+          r,
+          x,
+          { job: job.id, prompt: x.draft },
+          b.image,
+          now,
+        );
+        this.advance(r, now);
+      }
+      x.receipt = { secret: b.secret, id: b.id };
+      result = { ok: true, done: !x.generator };
+    }
+    this.save(r);
+    return json(result);
   }
   find(r, job) {
     for (const x of r.players) {
@@ -405,6 +545,10 @@ export class Party extends DurableObject {
         return json({ code, token: r.displayToken, display: true });
       }
     } else r = this.load(clean(b.code, 5));
+    if (["pair", "task", "finish"].includes(a)) {
+      this.advance(r, now);
+      return this.personal(a, b, r, now, req);
+    }
     const display = !!r.displayToken && b.token === r.displayToken;
     if (display && a !== "state" && a !== "image")
       reject("The display is read-only.", 403);
@@ -434,7 +578,22 @@ export class Party extends DurableObject {
     const host = !display && me === r.players[0];
     const before = JSON.stringify(r);
     this.advance(r, now);
-    if (a === "start" && host && r.phase === "reveal")
+    if (a === "connect" || a === "disconnect") {
+      if (
+        r.auto ||
+        !["lobby", "rules", "write"].includes(r.phase) ||
+        (r.phase === "write" && me.step >= QUESTIONS)
+      )
+        reject("Connect in a player-generated game.");
+      delete me.generator;
+      delete me.drawFailed;
+      delete me.receipt;
+      if (a === "connect")
+        me.generator = {
+          pin: id().replaceAll("-", "").slice(0, 20),
+          expires: now + 300000,
+        };
+    } else if (a === "start" && host && r.phase === "reveal")
       this.open(r, r.q + 1, now);
     else if (
       a === "rules" &&
@@ -457,10 +616,11 @@ export class Party extends DurableObject {
       this.sql("DELETE FROM pictures WHERE room=?", r.code);
       this.sql("DELETE FROM jobs WHERE room=?", r.code);
       deal(r);
-      r.players = r.players.map(({ name, token, id }) => ({
+      r.players = r.players.map(({ name, token, id, generator }) => ({
         name,
         token,
         id,
+        generator,
         score: 0,
         step: 0,
         stepUntil: now + r.per,
@@ -471,7 +631,7 @@ export class Party extends DurableObject {
       r.q = 0;
       r.phase = "write";
       r.until = 0;
-    } else if (a === "submit" || a === "upload") {
+    } else if (a === "submit" || a === "upload" || a === "draw") {
       if (
         r.phase !== "write" ||
         me.step >= QUESTIONS ||
@@ -481,7 +641,14 @@ export class Party extends DurableObject {
         reject("Time’s up for that one.");
       const e = { job: id(), prompt: clean(b.prompt, 240) };
       if (!e.prompt) reject("Enter your prompt.");
-      if (r.auto) {
+      if (a === "draw") {
+        if (!connected(me.generator, now))
+          reject("Reconnect Codex or upload an image.");
+        if (me.generator.job || b.until !== me.stepUntil || now >= me.stepUntil)
+          reject("That turn is no longer available.");
+        me.draft = e.prompt;
+        me.generator.job = { id: e.job };
+      } else if (r.auto) {
         e.status = "waiting";
         // the room's WAIT cap decides lateness; this only bounds a stuck queue
         this.sql(
@@ -490,12 +657,9 @@ export class Party extends DurableObject {
           r.code,
           now + 600000,
         );
-      } else {
-        this.image(e.job, r.code, b.image);
-        e.status = "ready";
-      }
-      me.entries[me.step++] = e;
-      me.stepUntil = now + r.per;
+        me.entries[me.step] = e;
+        this.nextStep(me, now + r.per);
+      } else this.acceptPicture(r, me, e, b.image, now);
     } else if (a === "vote") {
       if (
         r.phase !== "vote" ||
@@ -556,6 +720,13 @@ export class Party extends DurableObject {
       until: writing ? until : r.until,
       now,
       invite: r.phase === "lobby" && !r.creator ? r.invite : undefined,
+      pairing: me?.generator?.pin,
+      pairingUntil: me?.generator?.expires,
+      generator: generatorStatus(me, now),
+      missed:
+        (!r.auto && writing && me?.step > 0 && !me.entries[me.step - 1]) ||
+        undefined,
+      draft: me?.draft,
       mine: me?.entries[r.q]?.job,
       vote: me?.vote,
       players: r.players.map((x) => ({
