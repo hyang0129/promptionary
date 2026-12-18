@@ -394,6 +394,27 @@ small {
   font: 2.6rem Fredoka;
   color: var(--purple);
 }
+#room-details {
+  text-align: center;
+}
+#room-details h3 {
+  margin-left: 44px;
+}
+#room-details .join-at {
+  overflow-wrap: anywhere;
+  margin-top: 14px;
+}
+.tv #room-details {
+  width: min(92vw, 36em);
+}
+.tv #room-details .code {
+  font-size: min(13vw, 27vh);
+}
+.tv .show-code {
+  margin-top: 1.4vh;
+  font-size: clamp(14px, 1.35vw, 28px);
+  padding: 0.45em 1em;
+}
 .qr svg {
   display: block;
   width: min(60vw, 40vh, 320px);
@@ -422,6 +443,36 @@ small {
 .timer {
   background: var(--pink);
   margin-bottom: 15px;
+}
+#bad-prompt {
+  font: 0.77rem Nunito;
+  border-radius: 30px;
+  border-width: 2px;
+  box-shadow: 0 2px;
+  background: var(--paper);
+  white-space: nowrap;
+  padding: 7px 10px;
+}
+.timer + #bad-prompt {
+  margin: 0 0 15px 6px;
+}
+#bad-prompt:disabled {
+  background: #91efc6;
+  opacity: 1;
+}
+#nudge {
+  position: sticky;
+  top: 6px;
+  z-index: 2;
+  width: fit-content;
+  margin: 0 auto 12px;
+  padding: 8px 14px;
+  text-align: center;
+  font: clamp(0.85rem, 4vw, 1.12rem) Fredoka;
+  background: #91efc6;
+  border: 2px solid;
+  border-radius: 16px;
+  box-shadow: 2px 3px;
 }
 .gallery {
   display: grid;
@@ -650,7 +701,7 @@ small {
   }
 }
 
-/* Shared screen. Scale the room to the TV and leave the controls on phones. */
+/* Shared screen */
 .tv {
   padding: 0;
   grid-template-columns: minmax(0, 1fr);
@@ -769,6 +820,122 @@ small {
 .lineup b,
 .totals b {
   color: var(--purple);
+}
+.tv main:has(.next-caption) .wall {
+  height: calc(93dvh - max(56px, 4.5vw));
+}
+.next-caption {
+  display: inline-block;
+  font-size: clamp(14px, 1.65vw, 40px);
+  margin: 1.7vh 2vw 0;
+}
+.tv #advance {
+  width: auto;
+  padding: 0.38em 1.2em;
+  font-size: clamp(18px, 1.8vw, 44px);
+}
+.tv .winners h1 {
+  margin: 2vh 0 4vh;
+}
+.tv .winners p {
+  font-size: 0.85em;
+}
+.recap {
+  width: 93vw;
+  margin: 5vh auto;
+}
+.recap nav {
+  position: sticky;
+  top: 1vh;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  border-radius: 2em;
+  padding: 0.4em 0.5em 0.4em 1em;
+  font: clamp(14px, 2vw, 60px) Fredoka;
+  background: var(--ink);
+  color: var(--paper);
+}
+.recap nav strong {
+  margin-right: auto;
+}
+.recap nav button {
+  font: inherit;
+  background: var(--paper);
+  border: none;
+  color: var(--ink);
+  padding: 0.28em 0.55em;
+  min-width: 1.8em;
+  border-radius: 2em;
+}
+.recap nav button:last-child {
+  margin-left: auto;
+  background: var(--pink);
+}
+.recap section {
+  scroll-margin-top: max(9vw, 60px);
+  margin-top: 5vh;
+}
+.recap section > strong {
+  display: inline-block;
+  font: max(15px, 1.65vw) Fredoka;
+  background: var(--pink);
+  border: 0.12em solid;
+  border-radius: 2em;
+  padding: 0.2em 1em;
+}
+.tv .recap h2 {
+  font-size: clamp(20px, 2.6vw, 82px);
+  margin: 2vh auto 3vh;
+}
+.prints {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1.4vw;
+}
+.prints button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55em;
+  width: 22vw;
+  font: max(14px, 1.45vw) Fredoka;
+  padding: 0.55em;
+  background: var(--paper);
+  border-radius: 1em;
+  cursor: zoom-in;
+}
+.prints img {
+  grid-column: 1/-1;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #eae6df;
+  border-radius: 0.6em;
+}
+.prints span {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.prints b {
+  background: #91efc6;
+  padding: 0.3em 0.55em;
+  border-radius: 1em;
+  font: 0.85em Nunito;
+}
+@media (max-width: 720px) {
+  .prints button {
+    width: 44vw;
+  }
+  .recap nav {
+    gap: 0.25em;
+  }
+  .recap nav button {
+    min-width: 1.6em;
+    padding: 0.28em 0.4em;
+  }
 }
 
 /* One row of up to four square pictures, two balanced rows beyond that.
@@ -1030,6 +1197,19 @@ small {
   border-radius: 22px;
   padding: 4px 12px;
   font-size: 1rem;
+}
+@media (max-width: 420px) {
+  .round-head div {
+    gap: 4px;
+  }
+  .round-head strong,
+  .compact #clock {
+    font-size: clamp(13px, 3.8vw, 16px);
+  }
+  .compact #clock,
+  .compact #bad-prompt {
+    padding: 6px;
+  }
 }
 .choices {
   display: grid;

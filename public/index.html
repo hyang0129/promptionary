@@ -30,6 +30,7 @@
         </svg>
         <span id="label">3–8 PLAYERS</span></span
       >
+      <button id="room-button" class="quiet" hidden>Room code</button>
       <nav>
         <button class="quiet" id="suggest">Request a feature</button>
         <button class="quiet" id="help" aria-label="How to play">
@@ -138,14 +139,20 @@
       ><span class="star c">✦</span><span class="star d">✦</span>
     </div>
     <main></main>
+    <dialog id="room-details" aria-labelledby="room-title">
+      <button class="quiet close" aria-label="Hide room code">✕</button>
+      <h3 id="room-title">Room code</h3>
+      <div class="code"></div>
+      <small class="join-at"></small>
+    </dialog>
     <button class="quiet" id="inbox-button" hidden>Feature inbox</button>
     <dialog id="rules">
       <button class="quiet close" aria-label="Close instructions">✕</button>
       <h2>How to play</h2>
       <p>
-        1. Scan the guest QR or enter the five-letter code at the address in the
-        lobby. Pick a nickname and join. Keep this tab open for your prompts and
-        votes. Use a separate display for the TV.
+        1. Scan the guest QR or ask the host to show the five-letter room code.
+        Pick a nickname and join. Keep this tab open for your prompts and votes.
+        Use a separate display for the TV.
       </p>
       <p>
         2. If you see <b>Copy instructions</b>, tap it and then
@@ -161,7 +168,8 @@
       </p>
       <p>
         4. Vote for another player’s picture. Each vote you receive earns 100
-        points. Authors and prompts appear after voting.
+        points. Authors and prompts appear for 12 seconds after voting. The host
+        can tap Next on their phone or TV to move on early.
       </p>
       <p>Highest score after 5 questions wins. Ties share the crown!</p>
     </dialog>

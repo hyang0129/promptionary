@@ -40,6 +40,12 @@ function toast(msg) {
   toastTimer = setTimeout(() => ($("#toast").hidden = true), 3500);
 }
 $("#help").onclick = () => $("#rules").showModal();
+$("#room-button").onclick = () => {
+  $("#room-details .code").textContent = state?.code ?? code;
+  $("#room-details .join-at").textContent =
+    state?.phase === "lobby" ? "Join at " + location.host + "/play" : "";
+  $("#room-details").showModal();
+};
 for (const close of document.querySelectorAll("dialog .close"))
   close.onclick = () => close.closest("dialog").close();
 $("#zoom").onclick = () => $("#zoom").close();
@@ -173,6 +179,9 @@ function filters() {
 }
 function home(host = false) {
   const claiming = !guest && !host && params.has("host") && code;
+  const invited = guest && params.has("k") && /^[A-Z]{5}$/.test(code);
+  $("#room-button").hidden = !invited;
+  $("#brand").hidden = invited;
   const recovering = params.has("recover");
   const name =
     $("[name=name]")?.value || localStorage.getItem("nickname") || "";
@@ -203,7 +212,9 @@ function home(host = false) {
  <option value="personal" ${online ? "" : "selected"}>Each player · Codex or upload</option>
  </select></label><small id="generation-note"></small>
  <p>5 questions · 3–8 players</p>`
-     : `<label>Room code<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" required minlength="5" maxlength="5" placeholder="ABCDE" value="${esc(code)}" ${guest && code && params.has("k") ? "readonly" : ""}></label>`
+     : invited
+       ? `<input type="hidden" name="code" value="${esc(code)}">`
+       : `<label>Room code<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" required minlength="5" maxlength="5" placeholder="ABCDE" value="${esc(code)}"></label>`
  }
  <button class="primary">${host ? "Create room" : "Join room"} <span>→</span></button></form>`;
   if (!guest && !claiming) {
@@ -291,6 +302,7 @@ function describeGeneration() {
 function clock(seconds) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
+let checkedDeadline;
 function tick() {
   if ($("#pair-clock")) {
     const seconds = Math.max(
@@ -300,10 +312,20 @@ function tick() {
     $("#pair-clock").textContent = clock(seconds);
   }
   const left = Math.ceil((state?.until - Date.now() - offset) / 1000);
+  if (
+    state?.phase === "reveal" &&
+    left <= 0 &&
+    !busy &&
+    checkedDeadline !== state.until
+  ) {
+    checkedDeadline = state.until;
+    update();
+  }
   if ($("#clock"))
     $("#clock").textContent = state.cloudProgress
       ? clock(Math.max(0, left)) + " left"
-      : Math.max(0, left) + "s";
+      : (state.phase === "reveal" ? "Next in " : "") + Math.max(0, left) + "s";
+  if ($("#countdown")) $("#countdown").textContent = Math.max(0, left) + "s";
   // out of time: send what's typed (the server allows a few seconds' grace)
   if (state?.auto && left <= 0 && $("#entry") && !sent) {
     sent = true;
@@ -335,6 +357,7 @@ async function update(path = "state", data = {}) {
     const key = JSON.stringify({
       ...state,
       now: 0,
+      nudge: false,
       players:
         state.display && state.phase === "write"
           ? state.players
@@ -352,6 +375,7 @@ async function update(path = "state", data = {}) {
       const draft = sameTurn ? $("#entry textarea")?.value : undefined;
       const files = sameTurn && $("[name=file]")?.files;
       render(state);
+      bindRound(state);
       if (
         $("#controls").open &&
         !showingPhone &&
@@ -381,6 +405,7 @@ async function update(path = "state", data = {}) {
       last = key;
     }
     tick();
+    if ($("#nudge")) $("#nudge").hidden = !state.nudge;
     if ($("#roster"))
       $("#roster").innerHTML = state.players
         .map(
@@ -435,6 +460,10 @@ function qr(text) {
   return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
 }
 function startControls(s, label) {
+  if (s.phase === "reveal")
+    return s.canManage
+      ? `<button class="primary" id="advance">${label} →</button>`
+      : "";
   if (!s.host) return "<p>Waiting for the host…</p>";
   const reason =
     s.players.length < 3
@@ -449,8 +478,60 @@ function startControls(s, label) {
 function inviteLink(s) {
   return location.origin + "/play?room=" + s.code + "&k=" + s.invite;
 }
+function bindRound(s) {
+  if ($(".show-code")) $(".show-code").onclick = $("#room-button").onclick;
+  const advance = $("#advance");
+  if (advance)
+    advance.onclick = async () => {
+      advance.disabled = true;
+      await update("next", { q: s.q, until: s.until });
+      advance.disabled = false;
+    };
+  if (
+    s.display ||
+    !s.question ||
+    !["write", "vote", "reveal"].includes(s.phase)
+  )
+    return;
+  const q = s.phase === "write" ? s.step : s.q;
+  const key = "flag:" + s.gameId + ":" + q;
+  const flag = document.createElement("button");
+  flag.type = "button";
+  flag.id = "bad-prompt";
+  flag.title = "Report this question to the game owner";
+  flag.textContent = "⚑ Bad prompt";
+  function marked() {
+    flag.disabled = true;
+    flag.textContent = "✓ Reported";
+  }
+  if (sessionStorage.getItem(key)) marked();
+  flag.onclick = async () => {
+    flag.disabled = true;
+    try {
+      await api("flag", { q, gameId: s.gameId });
+      sessionStorage.setItem(key, "1");
+      marked();
+      toast("Question reported privately. Thanks!");
+    } catch (err) {
+      flag.disabled = false;
+      toast(err.message);
+    }
+  };
+  const compact = $(".round-head");
+  if (compact) compact.querySelector("strong").after(flag);
+  else $(".timer").after(flag);
+  if (s.phase !== "reveal") {
+    const nudge = document.createElement("div");
+    nudge.id = "nudge";
+    nudge.hidden = true;
+    nudge.setAttribute("role", "status");
+    nudge.textContent = "🐌 Everyone’s waiting for you, hurry up!";
+    (compact || main).prepend(nudge);
+  }
+}
 function roomCode(s) {
-  return `<small class="join-at">Enter this code at <strong>${esc(location.host)}/play</strong></small><div class="code">${s.code}</div>`;
+  return `<small class="join-at">Join at <strong>${esc(location.host)}/play</strong></small>
+    ${s.display ? '<button type="button" class="quiet show-code">Show room code</button>' : ""}`;
 }
 let showingPhone = false;
 function manageRoom() {
@@ -694,7 +775,7 @@ function rulesCard(s) {
     ${s.textDeck === "party" ? "<li>For each text card, fill the blank with a joke you can show in one picture.</li>" : ""}
     ${s.mode !== "text" ? "<li>Use the picture to set up your joke. Tap it to enlarge or save it.</li>" : ""}
     <li>Vote for the funniest picture that isn’t yours. Each vote you earn is worth 100 points.</li>
-    <li>We’ll reveal the names and prompts after each vote. Highest score wins!</li></ol>
+    <li>Names and prompts appear for 12 seconds after voting. The host can move on early. Highest score wins!</li></ol>
     ${s.host && !s.auto ? "<small>Check that everyone is connected or ready to upload before starting.</small>" : ""}
     ${startControls(s, "Start question 1")}</div>`;
 }
@@ -731,6 +812,77 @@ function displayGallery(s, ranked) {
     ${reveal ? `<div class="totals">${ranked.map((p) => `<div><span>${esc(p.name)}</span> <b>${p.score}</b></div>`).join("")}</div>` : '<div class="vote-hint">Vote on your phone <span id="progress"></span></div>'}
     </div>`;
 }
+let recapObserver;
+function showRecap(rounds) {
+  main.insertAdjacentHTML(
+    "beforeend",
+    `<div class="recap">
+    <nav aria-label="Game recap"><strong>Game recap</strong>
+      ${rounds.map((_, q) => `<button aria-label="Round ${q + 1}">${q + 1}</button>`).join("")}
+      <button>Scores ↑</button>
+    </nav>
+    ${rounds
+      .map(
+        ({ question, entries }, q) => `<section>
+      <strong>Round ${q + 1}${entries.length < 2 ? " · No vote" : ""}</strong>
+      <h2>${esc(question)}</h2>
+      <div class="prints">${
+        entries
+          .map(
+            (e) => `<button data-recap="${e.id}">
+        <img alt="Round ${q + 1} picture by ${esc(e.name)}">
+        <span>${esc(e.name)}</span>
+        <b>${e.votes} ${e.votes === 1 ? "vote" : "votes"}</b>
+      </button>`,
+          )
+          .join("") || "No pictures this round"
+      }</div>
+    </section>`,
+      )
+      .join("")}
+  </div>`,
+  );
+  const sections = main.querySelectorAll(".recap section");
+  main.querySelectorAll(".recap nav button").forEach((button, q) => {
+    button.onclick = () =>
+      sections[q] ? sections[q].scrollIntoView() : window.scrollTo(0, 0);
+  });
+  // Load only nearby rounds without holding up polling or rematch controls.
+  async function load(button) {
+    const id = button.dataset.recap;
+    const img = button.querySelector("img");
+    button.disabled = true;
+    try {
+      const url = await api("image", { id });
+      if (!img.isConnected) return URL.revokeObjectURL(url);
+      images.set(id, url);
+      img.src = url;
+      button.onclick = () => zoom(img);
+    } catch {
+      img.alt = "Tap to retry";
+      button.onclick = () => load(button);
+    } finally {
+      button.disabled = false;
+    }
+  }
+  recapObserver = new IntersectionObserver(
+    (entries, observer) => {
+      for (const { target, isIntersecting } of entries)
+        if (isIntersecting) {
+          observer.unobserve(target);
+          load(target);
+        }
+    },
+    { rootMargin: "350px" },
+  );
+  for (const button of main.querySelectorAll("[data-recap]"))
+    recapObserver.observe(button);
+}
+function zoom(img) {
+  $("#zoom img").src = img.src;
+  $("#zoom img").alt = img.alt;
+  $("#zoom").showModal();
+}
 function renderDisplay(s, question) {
   const ranked = [...s.players].sort((a, b) => b.score - a.score);
   if (s.phase === "lobby") main.innerHTML = displayLobby(s);
@@ -747,6 +899,7 @@ function renderDisplay(s, question) {
     main.innerHTML = `<section class="winners"><h1>${tie ? "It’s a tie!" : "We have a winner!"}</h1>
     <div class="lineup">${ranked.map((p) => `<div class="${p.score === ranked[0].score ? "winner" : ""}"><span class="${p.name.length > 12 ? "long" : ""}">${p.score === ranked[0].score ? "♛&nbsp;" : ""}${esc(p.name)}</span><b>${p.score}</b></div>`).join("")}</div>
     <p>Play again from the host’s phone</p></section>`;
+    showRecap(s.recap);
   } else {
     main.innerHTML = displayGallery(s, ranked);
     // A long prompt scrolls in its own caption without shrinking the art.
@@ -777,8 +930,14 @@ function renderDisplay(s, question) {
       button.onclick = () => location.assign("/?room=" + s.code + "&screen=1");
     else
       button.onclick = () => toast("Only the room creator can manage this TV.");
-    ($(".tv-lobby section") || main).append(button);
+    ($(".tv-lobby section") || $(".winners") || main).append(button);
   }
+  if (s.phase === "reveal")
+    main.insertAdjacentHTML(
+      "beforeend",
+      `<span class="next-caption">${s.q + 1 === s.total ? "Scores" : "Next round"} in <b id="countdown"></b></span>` +
+        startControls(s, s.q + 1 === s.total ? "Final scores" : "Next"),
+    );
 }
 // Keep all pictures mounted so the normal image loader can fill them even
 // while a player browses. Only the reveal state contains names and prompts.
@@ -794,7 +953,7 @@ function renderGallery(s) {
       )
     : -1;
   main.innerHTML = `<section class="round-head">
-    <div><strong>Question ${s.q + 1} / ${s.total}</strong>${reveal ? "<strong>Prompt reveal</strong>" : '<strong id="clock"></strong>'}</div>
+    <div><strong>Question ${s.q + 1} / ${s.total}</strong><strong id="clock"></strong></div>
     <h2>${esc(s.question)}</h2>${reference(s)}
     ${reveal ? "" : `<div><span role="status">${s.vote ? "Vote locked ✓" : "Pick the funniest"}</span><span id="progress"></span></div>`}
   </section>
@@ -825,7 +984,7 @@ function renderGallery(s) {
       ? `<section id="scores" class="card" hidden><h3>Standings</h3>
   ${ranked.map((p) => `<div><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join("")}</section>
   <footer><button id="standings" aria-expanded="false">Standings</button>
-  ${s.host ? startControls(s, s.q + 1 < s.total ? "Next question" : "Final scores") : "<small>Waiting for the host…</small>"}</footer>`
+  ${startControls(s, s.q + 1 < s.total ? "Next question" : "Final scores")}</footer>`
       : ""
   }`;
   const tiles = [...main.querySelectorAll("[data-pick]")];
@@ -907,6 +1066,7 @@ function renderGallery(s) {
   show(first);
 }
 function render(s) {
+  recapObserver?.disconnect();
   if ($("#source").open) $("#source").close();
   if ($("#zoom").open) $("#zoom").close();
   for (const [id, url] of images) {
@@ -917,7 +1077,10 @@ function render(s) {
   }
   document.body.className = s.display ? "room tv" : "room " + s.phase;
   $("#art").hidden = true;
-  $("#label").textContent = "ROOM " + s.code;
+  $("#brand").hidden = true;
+  $("#room-button").hidden = false;
+  if ($("#room-details").open && s.phase !== "lobby")
+    $("#room-details").close();
   const title = "<h1>Promptionary</h1>";
   const n = s.phase === "write" ? s.step : s.q;
   document.body.classList.toggle("with-photo", !!s.photo);
@@ -1071,13 +1234,9 @@ function render(s) {
       .forEach(
         (el) => (el.onclick = () => update("vote", { id: el.dataset.vote })),
       );
-    document.querySelectorAll("[data-image]").forEach(
-      (el) =>
-        (el.onclick = () => {
-          $("#zoom img").src = el.src;
-          $("#zoom").showModal();
-        }),
-    );
+    document
+      .querySelectorAll("[data-image]")
+      .forEach((el) => (el.onclick = () => zoom(el)));
   }
   bindReference(s);
   if ($("#connect"))

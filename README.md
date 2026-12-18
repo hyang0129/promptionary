@@ -9,8 +9,8 @@ Everyone sees the same question, like **What’s just outside the frame of this 
 1. Sign in and pick **Host game**. To play here, enter a nickname and create a room. For a TV, see below. Guests can scan the guest QR, open the invite link or enter the five-letter room code at [the guest page](https://promptionary.hooong-yang.workers.dev/play). All three work without Google sign-in. Keep the host tab open.
 2. Tap **Start game** to show the rules, then **Start question 1** when everyone’s ready. Everyone gets the same 5 questions from a shuffled deck. Questions don’t repeat until the deck runs out.
 3. Answer them one by one at your own pace. With [the host’s Codex](#one-cloud-task-for-the-room) or the shared runner you get 60 seconds per prompt. What you've typed sends itself at 0. In an upload room you have three minutes per question to write and draw. [Connect your own Codex](#use-your-own-codex) or upload a picture from your favorite image generator.
-4. When everyone has finished question 5, voting goes question by question. Pick another player’s image within 45 seconds. Tap a picture to enlarge it. Each vote earns 100 points. Names and prompts appear in the game once everyone votes or time runs out, and the host moves on. The shared runner gets up to 90 seconds for late pictures. A question with fewer than two pictures is skipped.
-5. Highest total after 5 questions wins. Tied players share the win. The host can start a rematch with the same group.
+4. When everyone has finished question 5, voting goes question by question. Pick another player’s image within 45 seconds. Tap a picture to enlarge it. Each vote earns 100 points. The last person still writing or voting gets a reminder on their phone. The shared runner gets up to 90 seconds for late pictures. A question with fewer than two pictures is skipped.
+5. Names and prompts appear for 12 seconds once everyone votes or time runs out. The host can advance early from their phone or the signed-in TV. Highest total after 5 questions wins. Tied players share the win. The host can start a rematch with the same group.
 
 ## One Cloud task for the room
 
@@ -56,7 +56,7 @@ Choose a layout under **Host game** before creating the room. It applies to ever
 
 ## Play on a TV
 
-On a computer connected to the TV, choose **Host game** and check **Use this screen as display only**. Scan the first QR with your phone, tap **Sign in as host** and use the same Google account that created the room. Pick a nickname. The TV switches to a guest QR and room code. All eight seats are available for players. Both QR codes open the public guest page. Guests can join without signing in once the host has connected.
+On a computer connected to the TV, choose **Host game** and check **Use this screen as display only**. Scan the first QR with your phone, tap **Sign in as host** and use the same Google account that created the room. Pick a nickname. The TV switches to a guest QR. Select **Show room code** on the TV or **Room code** on a phone to reveal the five letters. All eight seats are available for players. Both QR codes open the public guest page. Guests can join without signing in once the host has connected.
 
 Already hosting on your phone? Use **Copy TV link** in the lobby and open it in a TV browser or cast just that tab. Anyone with this link can watch and see the lobby invite. **Mirroring your entire phone shows your private prompts and votes.** If you only have one screen, stop mirroring before you play.
 
@@ -67,9 +67,13 @@ Choose **Manage room** on the TV. If you opened a copied TV link, use **Host sig
 
 The TV follows the earliest question anyone is still answering and shows the time left for the last player on that question. Follow your own phone’s timer. Picture numbers match on every device.
 
+After the final scores, use **Game recap** on the TV to jump to a round. Select any picture to enlarge it. Each picture shows its creator and vote count, including zero votes for a lone picture in a skipped round. Starting a rematch clears the recap.
+
 ## Feature requests
 
 Choose **Request a feature** on the join page or on a player’s phone. Guests can send a private idea without signing in. Only the message and time are saved in the inbox. The game limits submissions to five attempts per IP address per ten minutes.
+
+If a question is confusing, tap **Bad prompt** while writing, voting or viewing the reveal. The private inbox gets the question and its source once per player per round. Your answer, nickname and room code stay out of the report.
 
 The owner signs in on the home page and selects **Feature inbox** to read, archive or restore ideas. Set the Worker secret `ADMIN_EMAIL` to the owner's Google sign-in email. Without it, inbox access stays closed. Hosting a game doesn't grant access. Feedback lives in a separate Durable Object and survives game deployments.
 

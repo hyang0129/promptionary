@@ -35,11 +35,16 @@ test("5-question game: prompts generate in order, vote question by question, thi
   assert.equal(await call("create", { auto: true, name: "Me" }), 400);
   await vm("ping");
   const host = await call("create", { auto: true, name: "A" });
+  const tv = {
+    code: host.code,
+    token: (await call("state", host)).displayToken,
+  };
   const join = (name) => call("join", { code: host.code, name });
   const players = [host, await join("B"), await join("C")];
   assert.equal(await call("start", players[1]), 400);
   const asked = [];
   for (let game = 0; game < 2; game++) {
+    if (game) assert.equal((await call("rules", host)).phase, "rules");
     let s = await call("start", { ...host, question: "injected" });
     assert.equal(s.phase, "write");
     assert.equal(s.layout, "classic");
@@ -101,11 +106,17 @@ test("5-question game: prompts generate in order, vote question by question, thi
       s = await call("start", host);
     }
     assert.equal(s.phase, "final");
+    const { recap } = await call("guest/state", tv);
+    assert.equal(recap[1].question, questions[1]);
+    assert.equal(recap[1].entries.length, 1);
+    assert.equal(recap[1].entries[0].votes, 0);
     assert.deepEqual(
       s.players.map((p) => p.score),
       [400, 400, 400],
     );
   }
+  assert.equal(await call("start", host), 400);
+  await call("rules", host);
   assert.equal((await call("start", host)).players[0].score, 0);
 });
 
@@ -698,6 +709,7 @@ test("host deck choices, mixed hands, rematches and runner agreement", async (t)
     const deck = expected === "party" ? partyCards : cards;
     const asked = new Set();
     for (let game = 0; game < 2; game++) {
+      if (game) await call("rules", host);
       await call("start", { ...host, textDeck: "original" });
       let seen = 0;
       for (let step = 0; step < 5; step++) {

@@ -22,6 +22,7 @@ const ttl = 3 * 3600000;
 // question by question. WAIT caps how long a question's voting waits on late pictures.
 const QUESTIONS = 5,
   VOTE = 45000,
+  REVEAL = 12000,
   WAIT = 90000,
   // A single Cloud task may have to draw the whole table sequentially.
   CLOUD_PER_PICTURE = 180000,
@@ -29,6 +30,7 @@ const QUESTIONS = 5,
 const guests = [
   "config",
   "feedback",
+  "flag",
   "join",
   "state",
   "submit",
@@ -73,6 +75,7 @@ const pictureOptions = {
   counts: photos.map((p) => [p.pack, p.format]),
 };
 function deal(r) {
+  r.gameId = id();
   const count = r.mode === "pictures" ? QUESTIONS : r.mode === "mixed" ? 2 : 0;
   const textPool = r.textDeck === "party" ? partyCards : cards;
   const pool = photos.filter(
@@ -314,6 +317,7 @@ export class Party extends DurableObject {
           reject("Enter a five-letter room code.");
         b.code = code.toUpperCase();
       }
+      if (action === "flag") return await this.flag(b);
       return this.ctx.storage.transactionSync(() => this.act(action, b, req));
     } catch (e) {
       if (e instanceof Response) return e;
@@ -336,6 +340,50 @@ export class Party extends DurableObject {
       JSON.stringify(r),
       r.expires,
     );
+  }
+  // The room supplies the card. Never put a player's answer, name or room
+  // code in the inbox. A retry after a lost response uses the same report ID.
+  async flag(b) {
+    const r = this.load(clean(b.code, 5), false);
+    const me = r?.players.find((p) => p.token === b.token);
+    if (!me) reject("Rejoin this room.", 401);
+    const q = r.phase === "write" ? me.step : r.q;
+    if (
+      !["write", "vote", "reveal"].includes(r.phase) ||
+      q >= QUESTIONS ||
+      b.q !== q ||
+      b.gameId !== (r.gameId ?? r.expires)
+    )
+      reject("That question has ended.", 409);
+    const card = r.questions[q];
+    const photo = lookup(card);
+    const source = photo
+      ? `${photo.pack} · ${card}`
+      : r.textDeck === "party"
+        ? "Party Blanks"
+        : "Original";
+    await this.env.GAME.getByName("feature-requests").reportPrompt(
+      `${b.gameId}:${me.id}:${q}`,
+      `Bad prompt · ${source}\n${photo?.question ?? card}`,
+    );
+    return json({ ok: true });
+  }
+  reportPrompt(reportId, message) {
+    this.ctx.storage.transactionSync(() => {
+      this.sql(
+        "CREATE TABLE IF NOT EXISTS prompt_reports(id TEXT PRIMARY KEY)",
+      );
+      const added = this.sql(
+        "INSERT OR IGNORE INTO prompt_reports VALUES(?) RETURNING id",
+        reportId,
+      );
+      if (added.length)
+        this.sql(
+          "INSERT INTO feedback(created,message) VALUES(?,?)",
+          Date.now(),
+          message,
+        );
+    });
   }
   feedback(a, b, now, admin) {
     if (a === "feedback") {
@@ -419,6 +467,11 @@ export class Party extends DurableObject {
   }
   advance(r, now) {
     const p = r.players;
+    if (r.phase === "reveal") {
+      // Rooms already revealing a card at deploy time had no deadline.
+      if (!r.until) r.until = now + REVEAL;
+      if (now >= r.until) this.open(r, r.q + 1, now);
+    }
     if (r.generator?.expires <= now) r.generator = { expired: true };
     for (const x of p)
       if (x.generator?.expires <= now) x.generator = { expired: true };
@@ -450,11 +503,12 @@ export class Party extends DurableObject {
       for (const x of p) {
         const e = x.entries[r.q];
         if (!e) continue;
+        e.position = r.order.indexOf(e.job);
         e.votes = p.filter((v) => v.vote && v.vote === e.job).length;
         x.score += 100 * e.votes;
       }
       r.phase = "reveal";
-      r.until = 0;
+      r.until = now + REVEAL;
     }
     if (r.hostCloud) {
       if (r.generator?.job && !pending(r, r.generator.job.q).length)
@@ -771,7 +825,7 @@ export class Party extends DurableObject {
       return json({ code: r.code, token: r.players[0].token });
     }
     const display = !!r?.displayToken && b.token === r.displayToken;
-    if (display && !["state", "image", "kick"].includes(a))
+    if (display && !["state", "image", "kick", "next"].includes(a))
       reject("The display is read-only.", 403);
     if (["join", "create"].includes(a)) {
       if (r.phase !== "lobby" || r.players.length >= 8)
@@ -807,8 +861,15 @@ export class Party extends DurableObject {
     // Upgrade an existing room only from an authenticated host seat.
     if (!r.owner && host && user) r.owner = user;
     const canManage = !!user && r.owner === user && (host || display);
+    const wasReveal = r.phase === "reveal";
     this.advance(r, now);
-    if (a === "kick") {
+    if (a === "next") {
+      if (!canManage) reject("Only the host can advance the game.", 403);
+      // A TV click, a phone click and the deadline can race. Only the
+      // matching reveal can advance. All other clicks get current state.
+      if (r.phase === "reveal" && r.q === b.q && r.until === b.until)
+        this.open(r, r.q + 1, now);
+    } else if (a === "kick") {
       if (!canManage) reject("Only the room creator can remove players.", 403);
       if (
         b.phase !== r.phase ||
@@ -849,9 +910,10 @@ export class Party extends DurableObject {
           403,
         );
       r.until = now;
-    } else if (a === "start" && host && r.phase === "reveal")
-      this.open(r, r.q + 1, now);
-    else if (
+    } else if (a === "start" && host && wasReveal) {
+      // Hosts with the previous client still send start for a reveal.
+      if (r.phase === "reveal") this.open(r, r.q + 1, now);
+    } else if (
       a === "rules" &&
       host &&
       ["lobby", "final"].includes(r.phase) &&
@@ -864,7 +926,7 @@ export class Party extends DurableObject {
     } else if (a === "start") {
       if (
         !host ||
-        !["lobby", "rules", "final"].includes(r.phase) ||
+        !["lobby", "rules"].includes(r.phase) ||
         r.players.length < 3
       )
         reject("Need at least 3 players and the host.");
@@ -932,7 +994,11 @@ export class Party extends DurableObject {
         reject("Choose another entry.");
       me.vote = b.id;
     } else if (a === "image") {
-      if (!r.order.includes(b.id)) reject("Image unavailable", 404);
+      const recap =
+        display &&
+        r.phase === "final" &&
+        this.find(r, b.id).e?.status === "ready";
+      if (!r.order.includes(b.id) && !recap) reject("Image unavailable", 404);
       return new Response(
         this.sql("SELECT body FROM pictures WHERE id=?", b.id)[0].body,
         {
@@ -947,6 +1013,15 @@ export class Party extends DurableObject {
     this.advance(r, now);
     if (before !== JSON.stringify(r)) this.save(r);
     const writing = r.phase === "write";
+    const nudge =
+      !!me &&
+      ((writing &&
+        me.step < QUESTIONS &&
+        !me.generator?.job &&
+        r.players.every((p) => p === me || p.step >= QUESTIONS)) ||
+        (r.phase === "vote" &&
+          !me.vote &&
+          r.players.every((p) => p === me || p.vote)));
     // Phones advance independently. Show the earliest outstanding question
     // and the last deadline for it, not a particular player's private state.
     const step =
@@ -974,6 +1049,25 @@ export class Party extends DurableObject {
       host,
       display,
       canManage,
+      nudge,
+      gameId: r.gameId ?? r.expires,
+      recap:
+        display && r.phase === "final"
+          ? r.questions.map((card, q) => ({
+              question: lookup(card)?.question ?? card,
+              entries: r.players
+                .filter((p) => p.entries[q]?.status === "ready")
+                .sort(
+                  (a, b) =>
+                    (a.entries[q].position ?? 0) - (b.entries[q].position ?? 0),
+                )
+                .map((p) => ({
+                  id: p.entries[q].job,
+                  name: p.name,
+                  votes: p.entries[q].votes ?? 0,
+                })),
+            }))
+          : undefined,
       displayToken:
         host && r.phase === "lobby" && req.headers.has("x-email")
           ? r.displayToken

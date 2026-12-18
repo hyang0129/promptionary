@@ -91,7 +91,7 @@ for (;;) {
       "reveal",
       st.entries.map((e) => `${e.name} ${e.votes}`).join(", "),
     );
-    await api(0, "start");
+    await api(0, "next", { q: st.q, until: st.until });
   } else await new Promise((r) => setTimeout(r, 3000));
 }
 console.log(
