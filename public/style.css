@@ -1177,7 +1177,14 @@ select {
   }
 }
 
-/* Personal image generation on players' phones. */
+/* A host can pair one Cloud task for everyone or let players pair individually. */
+#generation-note {
+  margin-bottom: 14px;
+}
+progress {
+  accent-color: var(--purple);
+  width: min(100%, 320px);
+}
 .generator {
   background: #e9e1ff;
   border: 2px solid var(--ink);

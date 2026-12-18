@@ -228,9 +228,9 @@ test("a full room can draw concurrently without feeding the shared runner", asyn
   );
 });
 
-test("deadlines discard expired codes and jobs even before the next browser poll", async (t) => {
+function withClock() {
   // Move only this test Worker's clock. No changes to the live API.
-  const { host, code, guest, post, pair, draw } = await room(t, {
+  return {
     ...options,
     script:
       options.script +
@@ -244,7 +244,11 @@ test("deadlines discard expired codes and jobs even before the next browser poll
         return act.call(this,a,b,req);
       };
     `,
-  });
+  };
+}
+
+test("deadlines discard expired codes and jobs even before the next browser poll", async (t) => {
+  const { host, code, guest, post, pair, draw } = await room(t, withClock());
   const { pairing, pairingUntil, now } = await guest("connect", host);
   assert.equal(pairingUntil - now, 300000);
   assert.equal(await guest("pair", { code, pin: pairing, jump: 300001 }), 403);
@@ -302,10 +306,7 @@ test(
   },
 );
 
-test("the served helper pairs, loads the illustrated setup, converts a PNG and delivers it", async (t) => {
-  const { url, host, post, guest, seats, code, draw } = await room(t, options, {
-    mode: "pictures",
-  });
+async function servedHelper(t, url) {
   const dir = await mkdtemp(join(process.cwd(), "dist", "helper-"));
   t.after(() => rm(dir, { force: true, recursive: true }));
   const helper = await (await fetch(url + "api/guest/generator.mjs")).text();
@@ -323,6 +324,14 @@ test("the served helper pairs, loads the illustrated setup, converts a PNG and d
       );
       proc.stdin.end(input);
     });
+  return { dir, run };
+}
+
+test("the served helper pairs, loads the illustrated setup, converts a PNG and delivers it", async (t) => {
+  const { url, host, post, guest, seats, code, draw } = await room(t, options, {
+    mode: "pictures",
+  });
+  const { dir, run } = await servedHelper(t, url);
   const seat = seats[1];
   const { pairing } = await guest("connect", seat);
   assert.deepEqual(await run(["pair", url], code + "-" + pairing), {
@@ -376,4 +385,236 @@ test("the served helper pairs, loads the illustrated setup, converts a PNG and d
   await assert.rejects(readFile(join(dir, ".promptionary-session")), {
     code: "ENOENT",
   });
+});
+
+async function connectRoom({ host, post, guest, code }) {
+  const { pairing } = await post("connect", host);
+  assert.ok(pairing);
+  const { secret } = await guest("pair", { code, pin: pairing });
+  assert.ok(secret);
+  return { code, secret, claim: "cloud" };
+}
+
+test("one host task draws 40 answers in five anonymous batches, isolated from the runner and other rooms", async (t) => {
+  const game = await room(t, options, {
+    hostCloud: true,
+    mode: "mixed",
+    layout: "gallery",
+  });
+  const { url, host, code, post, guest, seats, display } = game;
+  assert.equal(
+    await post("create", { name: "A", hostCloud: true, auto: true }),
+    400,
+  );
+  const { invite, pairing } = await post("connect", host);
+  assert.match(pairing, /^[a-f0-9]{20}$/);
+  for (const name of ["D", "E", "F", "G", "H"])
+    seats.push(await guest("join", { code, invite, name }));
+  for (const seat of [seats[1], display, host]) {
+    assert.equal(await guest("connect", seat), 403);
+    assert.equal(await guest("disconnect", seat), 403);
+    assert.ok(!JSON.stringify(await guest("state", seat)).includes(pairing));
+  }
+  assert.equal(await post("connect", seats[1]), 403);
+  assert.equal(await post("start", host), 400);
+  const attempt = () => guest("pair", { code, pin: pairing });
+  const attempts = await Promise.all([attempt(), attempt()]);
+  assert.equal(attempts.filter((x) => x === 403).length, 1);
+  const auth = {
+    code,
+    secret: attempts.find((x) => x.secret).secret,
+    claim: "helper",
+  };
+  const task = (extra = {}) => guest("task", { ...auth, ...extra });
+  assert.deepEqual(await task(), { idle: true });
+  assert.equal(await guest("state", { code, token: auth.secret }), 401);
+  const other = await post("create", { name: "A", hostCloud: true });
+  assert.equal(await task({ code: other.code }), 410);
+  assert.equal((await post("rules", host)).cloudStatus, "connected");
+  const start = await post("start", host);
+  assert.equal(start.until - start.now, 60000);
+  assert.ok(start.auto && start.hostCloud);
+  const prompt = (i, q) => "seat " + i + " answer " + q;
+  const questions = [];
+  for (let step = 0; step < 5; step++) {
+    const s = await guest("state", seats[1]);
+    questions.push(s);
+    for (const [i, seat] of seats.entries()) {
+      const answer = { ...seat, step, prompt: prompt(i, step) };
+      const after = await guest("submit", answer);
+      assert.equal(after.step, step + 1);
+      assert.equal(await guest("submit", answer), 400);
+      if (step === 0 && i === 6) assert.deepEqual(await task(), { idle: true });
+    }
+  }
+  assert.equal((await guest("config")).online, false);
+  const response = await fetch(url + "api/vm/claim", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + options.bindings.RUNNER_SECRET,
+    },
+    body: "{}",
+  });
+  assert.equal(await response.json(), null);
+  let last;
+  for (let q = 0; q < 5; q++) {
+    const batch = await task();
+    assert.equal(batch.question, questions[q].question);
+    assert.equal(batch.photo, questions[q].photo?.id);
+    assert.equal(batch.jobs.length, 8);
+    assert.deepEqual(
+      batch.jobs.map((x) => x.prompt).sort(),
+      seats.map((_, i) => prompt(i, q)),
+    );
+    assert.ok(
+      batch.jobs.every((x) => Object.keys(x).sort().join() === "id,prompt"),
+    );
+    assert.deepEqual(await task(), batch);
+    assert.equal(await task({ claim: "second" }), 409);
+    const waiting = await guest("state", display);
+    assert.equal(waiting.phase, "wait");
+    assert.deepEqual(waiting.cloudProgress, {
+      submitted: 8,
+      ready: 0,
+      failed: 0,
+    });
+    assert.ok(!JSON.stringify(waiting).includes(prompt(0, q)));
+    for (const seat of [display, ...seats])
+      assert.ok(
+        !JSON.stringify(await guest("state", seat)).includes(auth.secret),
+      );
+    const [first, ...rest] = batch.jobs;
+    const finish = (id) => guest("finish", { ...auth, id, image });
+    assert.equal(
+      await guest("finish", { ...auth, id: first.id, image: "bad" }),
+      400,
+    );
+    assert.deepEqual(await finish(first.id), { ok: true, done: false });
+    assert.deepEqual((await task()).jobs, rest);
+    assert.deepEqual(await finish(first.id), { ok: true, done: false });
+    const results = await Promise.all(rest.reverse().map((x) => finish(x.id)));
+    assert.equal(results.filter((x) => x.done).length, q === 4 ? 1 : 0);
+    last = first.id;
+    const states = await Promise.all(seats.map((seat) => guest("state", seat)));
+    assert.ok(
+      states.every(
+        (s) =>
+          s.phase === "vote" &&
+          s.entries.length === 8 &&
+          s.entries.every((e) => Object.keys(e).length === 1),
+      ),
+    );
+    for (const [i, seat] of seats.entries()) {
+      assert.equal(
+        batch.jobs.find((x) => x.id === states[i].mine).prompt,
+        prompt(i, q),
+      );
+      await guest("vote", { ...seat, id: states[(i + 1) % seats.length].mine });
+    }
+    const reveal = await guest("state", display);
+    assert.equal(reveal.phase, "reveal");
+    for (const entry of reveal.entries) {
+      assert.equal(entry.prompt, prompt(entry.name.charCodeAt(0) - 65, q));
+      assert.equal(entry.votes, 1);
+    }
+    await post("start", host);
+  }
+  const final = await post("state", host);
+  assert.equal(final.phase, "final");
+  assert.ok(final.players.every((x) => x.score === 500));
+  assert.equal(await task(), 410);
+  assert.deepEqual(await guest("finish", { ...auth, id: last, image }), {
+    ok: true,
+    done: true,
+  });
+  await post("rules", host);
+  assert.equal(await post("start", host), 400);
+  await connectRoom(game);
+  assert.equal((await post("start", host)).phase, "write");
+  assert.equal(await guest("finish", { ...auth, id: last, image }), 410);
+});
+
+test("the room helper downloads one setup for a batch, recovers a partial delivery, and reports a failed picture", async (t) => {
+  const { url, host, post, guest, seats, code } = await room(t, options, {
+    hostCloud: true,
+    mode: "pictures",
+  });
+  const { dir, run } = await servedHelper(t, url);
+  const { pairing } = await post("connect", host);
+  await run(["pair", url], code + "-" + pairing);
+  const s = await post("start", host);
+  for (const [i, seat] of seats.entries())
+    await guest("submit", { ...seat, step: 0, prompt: "Answer " + i });
+  const batch = await run(["wait"]);
+  assert.equal(batch.question, s.question);
+  assert.equal(batch.reference, "setup-" + s.photo.id + ".jpg");
+  assert.equal(batch.jobs.length, 3);
+  const [first, ...others] = batch.jobs;
+  assert.deepEqual(await run(["fail", first.id]), { ok: true, done: false });
+  assert.deepEqual((await run(["wait"])).jobs, others);
+  await Promise.all(
+    others.map((job) => run(["send", job.id, batch.reference])),
+  );
+  assert.equal((await post("state", host)).cloudStatus, "connected");
+  await post("disconnect", host);
+  assert.deepEqual(await run(["wait"]), { done: true });
+  await assert.rejects(readFile(join(dir, ".promptionary-session")), {
+    code: "ENOENT",
+  });
+});
+
+test("stale tasks, slow generation, lost connections, host skip and timeouts", async (t) => {
+  const game = await room(t, withClock(), { hostCloud: true });
+  const { host, code, seats, post, guest } = game;
+  const { pairing } = await post("connect", host);
+  assert.equal(await guest("pair", { code, pin: pairing, jump: 300001 }), 403);
+  assert.equal((await post("state", host)).cloudStatus, "expired");
+  const old = await connectRoom(game);
+  assert.equal(await post("start", { ...host, jump: 30001 }), 400);
+  await guest("task", old);
+  await post("start", host);
+  for (let step = 0; step < 5; step++)
+    for (const seat of seats)
+      await guest("submit", { ...seat, step, prompt: "a" });
+  const batch = await guest("task", old);
+  const [a, b, c] = batch.jobs;
+  const finish = (auth, id, extra = {}) =>
+    guest("finish", { ...auth, id, image, ...extra });
+  const slow = await post("state", { ...host, jump: 100000 });
+  assert.equal(slow.cloudStatus, "drawing");
+  assert.equal(slow.phase, "wait");
+  assert.equal((await finish(old, a.id)).ok, true);
+  const stalled = await post("state", { ...host, jump: 181000 });
+  assert.equal(stalled.cloudStatus, "offline");
+  assert.equal(stalled.cloudProgress.ready, 1);
+  const fresh = await connectRoom(game);
+  assert.equal(await finish(old, b.id), 410);
+  assert.equal(await finish(fresh, b.id), 409);
+  assert.deepEqual(
+    (await guest("task", fresh)).jobs.map((x) => x.id).sort(),
+    [b.id, c.id].sort(),
+  );
+  await finish(fresh, b.id);
+  const skip = { q: 0, until: slow.until };
+  assert.equal(await post("skip", { ...seats[1], ...skip }), 403);
+  assert.equal(await post("skip", { ...host, ...skip, q: 1 }), 403);
+  const vote = await post("skip", { ...host, ...skip });
+  assert.equal(vote.phase, "vote");
+  assert.equal(vote.entries.length, 2);
+  assert.equal(await finish(fresh, c.id), 409);
+  const next = await guest("task", fresh);
+  assert.equal(next.jobs.length, 3);
+  const reveal = await post("state", { ...host, jump: 45001 });
+  assert.equal(reveal.phase, "reveal");
+  const wait = await post("start", host);
+  assert.equal(wait.q, 1);
+  assert.equal(
+    await finish(fresh, next.jobs[0].id, { jump: wait.until - wait.now + 1 }),
+    409,
+  );
+  assert.equal((await post("state", host)).q, 2);
+  assert.equal(await post("skip", { ...host, ...skip }), 403);
+  await post("disconnect", host);
+  assert.equal(await guest("task", fresh), 410);
 });

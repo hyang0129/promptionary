@@ -8,15 +8,27 @@ Everyone sees the same question, like **What’s just outside the frame of this 
 
 1. Pick **Host game**. To play here, enter a nickname and create a room. For a TV, see below. Share the guest QR or invite link with friends. Signed-in players can also join by room code. Keep the host tab open.
 2. Tap **Start game** to show the rules, then **Start question 1** when everyone’s ready. Everyone gets the same 5 questions from a shuffled deck. Questions don’t repeat until the deck runs out.
-3. Answer them one by one at your own pace. With the shared runner you get 60 seconds per prompt, one shot. What you've typed sends itself at 0, and each prompt starts generating the moment it's sent. In an upload room you have three minutes per question to write and draw. [Connect your own Codex](#use-your-own-codex) or upload a picture from your favorite image generator.
-4. When everyone has finished question 5, voting goes question by question. Pick another player’s image within 45 seconds. Tap a picture to enlarge it. Each vote earns 100 points. Names and prompts appear once everyone votes or time runs out, and the host moves on. Voting on a question waits up to 90 seconds for late pictures. A question with fewer than two pictures is skipped.
+3. Answer them one by one at your own pace. With [the host’s Codex](#one-cloud-task-for-the-room) or the shared runner you get 60 seconds per prompt. What you've typed sends itself at 0. In an upload room you have three minutes per question to write and draw. [Connect your own Codex](#use-your-own-codex) or upload a picture from your favorite image generator.
+4. When everyone has finished question 5, voting goes question by question. Pick another player’s image within 45 seconds. Tap a picture to enlarge it. Each vote earns 100 points. Names and prompts appear in the game once everyone votes or time runs out, and the host moves on. The shared runner gets up to 90 seconds for late pictures. A question with fewer than two pictures is skipped.
 5. Highest total after 5 questions wins. Tied players share the win. The host can start a rematch with the same group.
+
+## One Cloud task for the room
+
+The host can run the whole game from a single Codex Cloud task, even when the shared runner is offline. Guests only need the invite link and a browser.
+
+1. Choose **Host game** → **Who draws the pictures?** → **My Codex Cloud · whole room**. Create a room. For a TV game, scan the host QR and do the next step on your signed-in phone.
+2. Tap **Copy instructions** → **Open Codex**. Paste and send once in a fresh Cloud task with built-in image generation, Node 24.14+, curl, npm and outbound HTTPS access to the game. The private, single-use code expires in five minutes. Share only the game invite with guests.
+3. Return to the game tab. Wait for **Room Codex connected**, invite friends and start with 3–8 players. Keep the task running. Everyone writes five prompts and votes in the browser.
+4. The task gets one shuffled batch per question once everyone has answered it or timed out. Players can keep writing while it draws. It gets the question, illustration if applicable, and anonymous answers. The game matches each returned picture to its author. Pictures can take several minutes, especially if the task draws them one at a time.
+5. At voting time, the game allows three minutes per outstanding picture for that question. The host can **Skip unfinished pictures**. If the task stops, copy new instructions into a new task to resume unfinished work. **Disconnect task** revokes the old connection. A rematch needs fresh pairing on the rules screen.
+
+**Experimental.** One full game can use up to 40 pictures from the host’s allowance. Replacing a task can repeat work still in progress. Only invite people you trust. The host’s Cloud task may show and retain guest prompts and images before and after voting. Use a clean environment without unrelated files or secrets. Cloud approvals, connection issues or usage limits can interrupt generation.
 
 ## Use your own Codex
 
 One Cloud task draws your five answers. You write prompts and vote in the game. Players who prefer to upload their own pictures can play in the same room. This works with the shared runner offline.
 
-1. Host an upload game. If **Use the shared Codex runner** appears, uncheck it. Join on your phone as usual.
+1. In **Host game**, choose **Each player · Codex or upload**. Join on your phone as usual.
 2. Tap **Copy instructions**, then **Open Codex**. Paste into a new [Cloud task](https://learn.chatgpt.com/docs/cloud) and send. If asked, choose the default environment. The instructions contain a private, single-use code valid for five minutes. If it expires, tap **Copy new instructions** and use the new text.
 3. Return to the same game tab. Wait for **Your Codex is connected** before starting the first question. Each player connects separately, including the host. A shared display cannot pair.
 4. Write your prompt and tap **Draw & submit** early enough for generation to finish. For an illustrated question, the helper supplies the picture automatically. The next question appears when the result arrives. **Upload myself** disconnects the task and keeps your prompt. If the task stops, reconnect or upload manually before time runs out.
@@ -52,7 +64,7 @@ The TV follows the earliest question anyone is still answering and shows the tim
 
 ## Access
 
-Players sign in with Google through Cloudflare Access. Entry uses the same Owner only and Players lists as How Many Waifus, so a player approved there can play here too (approve with How Many Waifus' ⚙️ Admin → Players, or in Zero Trust → Access → Policies). The Worker checks the Access token on every API call (`who()` in worker.js) and limits room creation per account. Guests don't need an account: the lobby shows a QR code (and Copy invite link) for `/play?room=CODE&k=KEY`, where KEY is the room's random invite key. Access lets `/play` and `/api/guest/*` through without sign-in. The Worker lets a guest join only the room that key belongs to, and only use the seat it gets back. Guests can't host or reach the runner. An Access service token ("promptionary automated checks", credentials in `~/.config/promptionary/access.env` on homen) counts as signed in, so scripts can host. `live-check.mjs` plays one automatic round on the live site with it. Uploads work right away. Automatic generation also needs the [Codex runner on homen](RUNNER.md).
+Players sign in with Google through Cloudflare Access. The Promptionary hosts policy grants access just to this game. The Owner only and Players lists are shared with How Many Waifus. The Worker checks the Access token on signed-in calls (`who()` in worker.js) and limits room creation per account. Guests join with the lobby QR code or invite link for `/play?room=CODE&k=KEY`, where KEY is the room's random invite key. Access lets `/play` and `/api/guest/*` through without sign-in. The Worker lets a guest join only the room that key belongs to, and only use the seat it gets back. Guests can't host or pair a task for the room. An Access service token ("promptionary automated checks", credentials in `~/.config/promptionary/access.env` on homen) counts as signed in, so scripts can host. `live-check.mjs` plays one automatic round on the live site with it. Only the shared runner option needs the [Codex runner on homen](RUNNER.md).
 
 Only invite people you trust. The gallery shows submissions directly to everyone in the room. There is no pre-screening for streams. Anyone with the QR code or invite link can join until play starts. Don't show the QR code on a public stream. Reload the same tab to reconnect. Closing it can lose your seat. Rooms expire three hours after creation. Images are removed when the next round starts or during expiry cleanup. In automatic rooms the question and prompt go to the configured VM and Codex.
 

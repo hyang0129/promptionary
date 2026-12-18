@@ -1,6 +1,6 @@
 # Connect a Codex VM
 
-The game works with uploads while the VM is off. The runner connects out over HTTPS. No incoming VM port, SSH key on Cloudflare or OpenAI API key is needed.
+This guide covers **Shared Codex runner**. For a single game with a host’s own Cloud task, see [One Cloud task for the room](README.md#one-cloud-task-for-the-room). That option works with this VM off and keeps its jobs inside the room. The shared runner connects out over HTTPS. No incoming VM port, SSH key on Cloudflare or OpenAI API key is needed.
 
 ## Provision (homen)
 
@@ -15,7 +15,7 @@ The runner runs on homen as `hong`, inside `jail.sh` (bubblewrap, no root needed
    ```
 
 3. Start it: `systemctl --user start promptionary-runner`. The unit is enabled, so it starts with homen (linger is on). Check `journalctl --user -u promptionary-runner` for “Runner online”.
-4. Refresh the game, choose **Host game**, and keep **Generate automatically with Codex** ticked (it is the default while the runner is online). Test with three players before streaming.
+4. Refresh the game, choose **Host game**, and select **Shared Codex runner** (the default while the runner is online). Test with three players before streaming.
 
 Stop taking work with `systemctl --user stop promptionary-runner`. Rotate RUNNER_SECRET in both runner.env and the Worker's secrets if it leaks.
 

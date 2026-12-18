@@ -23,6 +23,8 @@ const ttl = 3 * 3600000;
 const QUESTIONS = 5,
   VOTE = 45000,
   WAIT = 90000,
+  // A single Cloud task may have to draw the whole table sequentially.
+  CLOUD_PER_PICTURE = 180000,
   GRACE = 3000;
 const guests = [
   "config",
@@ -40,12 +42,26 @@ const guests = [
   "finish",
 ];
 const connected = (g, now) => g?.secret && now - g.seen < 30000;
+function pending(r, q) {
+  return r.players
+    .map((x) => x.entries[q])
+    .filter((e) => e?.status === "waiting");
+}
+function needsCloud(r) {
+  return (
+    ["lobby", "rules", "write"].includes(r.phase) ||
+    r.players.some((x) => x.entries.some((e) => e?.status === "waiting"))
+  );
+}
 function generatorStatus(player, now) {
   const g = player?.generator;
   if (player?.drawFailed) return "failed";
   if (g?.expired) return "expired";
   if (!g?.secret) return;
-  if (g.job?.claim) return "drawing";
+  if (g.job?.claim)
+    return player.hostCloud && now - g.seen >= CLOUD_PER_PICTURE
+      ? "offline"
+      : "drawing";
   if (!connected(g, now)) return "offline";
   return g.job ? "queued" : "connected";
 }
@@ -268,10 +284,14 @@ export class Party extends DurableObject {
     r.order = [];
     for (const x of r.players) delete x.vote;
     r.phase = q < QUESTIONS ? "wait" : "final";
-    r.until = q < QUESTIONS ? now + WAIT : 0;
+    const budget = r.hostCloud
+      ? pending(r, q).length * CLOUD_PER_PICTURE
+      : WAIT;
+    r.until = q < QUESTIONS ? Math.min(r.expires, now + budget) : 0;
   }
   advance(r, now) {
     const p = r.players;
+    if (r.generator?.expires <= now) r.generator = { expired: true };
     for (const x of p)
       if (x.generator?.expires <= now) x.generator = { expired: true };
     if (r.phase === "write") {
@@ -287,7 +307,7 @@ export class Party extends DurableObject {
       for (const e of es)
         if (e.status === "waiting" && now >= r.until) {
           e.status = "timeout";
-          this.sql("DELETE FROM jobs WHERE id=?", e.job);
+          if (!r.hostCloud) this.sql("DELETE FROM jobs WHERE id=?", e.job);
         }
       if (es.some((e) => e.status === "waiting")) break;
       r.order = shuffle(
@@ -308,6 +328,11 @@ export class Party extends DurableObject {
       r.phase = "reveal";
       r.until = 0;
     }
+    if (r.hostCloud) {
+      if (r.generator?.job && !pending(r, r.generator.job.q).length)
+        delete r.generator.job;
+      if (!needsCloud(r)) delete r.generator;
+    }
   }
   nextStep(x, until) {
     x.step++;
@@ -324,7 +349,8 @@ export class Party extends DurableObject {
   }
   // The cloud task has its own capability. It cannot act as a player, see
   // room state, or claim work from the shared VM queue.
-  personal(a, b, r, now, req) {
+  generate(a, b, r, now, req) {
+    const owners = r.hostCloud ? [r] : r.players;
     if (a === "pair") {
       const limit = "pair:" + (req.headers.get("cf-connecting-ip") || "local");
       this.sql("DELETE FROM limits WHERE ip=? AND until<=?", limit, now);
@@ -336,7 +362,7 @@ export class Party extends DurableObject {
       // Return errors here so failed attempts count in the transaction.
       if (n > 60)
         return Response.json({ error: "Try again later." }, { status: 429 });
-      const x = r.players.find((p) => b.pin && p.generator?.pin === b.pin);
+      const x = owners.find((p) => b.pin && p.generator?.pin === b.pin);
       if (!x || x.generator.expires <= now)
         return Response.json(
           { error: "Pairing code expired. Copy a new task." },
@@ -346,6 +372,7 @@ export class Party extends DurableObject {
       this.save(r);
       return json({ secret: x.generator.secret });
     }
+    if (r.hostCloud) return this.roomTask(a, b, r, now);
     // Repeating a delivery after losing the HTTP response is harmless,
     // including on the last step when the live pairing has been removed.
     if (
@@ -410,6 +437,65 @@ export class Party extends DurableObject {
       }
       x.receipt = { secret: b.secret, id: b.id };
       result = { ok: true, done: !x.generator };
+    }
+    this.save(r);
+    return json(result);
+  }
+  // The room itself holds the Cloud pairing. An entire question is ready
+  // once every seat has submitted or timed out. Send the answers in random
+  // order without seat identifiers. Never put these jobs in the VM table.
+  roomTask(a, b, r, now) {
+    const g = r.generator;
+    if (
+      a === "finish" &&
+      b.secret &&
+      r.receipt?.secret === b.secret &&
+      r.receipt.ids.includes(b.id)
+    )
+      return json({ ok: true, done: !g });
+    if (!b.secret || b.secret !== g?.secret)
+      reject("Generator disconnected.", 410);
+    g.seen = now;
+    let result = { idle: true };
+    if (a === "task") {
+      const claim = clean(b.claim, 40);
+      if (!claim) reject("Missing claim ID.");
+      if (g.job && g.job.claim !== claim)
+        reject("Already drawing this question.", 409);
+      if (!g.job && r.phase !== "lobby" && r.phase !== "rules") {
+        const complete = Math.min(...r.players.map((x) => x.step));
+        for (let q = r.q; q < complete; q++) {
+          const entries = pending(r, q);
+          if (!entries.length) continue;
+          g.job = { q, claim, ids: shuffle(entries.map((e) => e.job)) };
+          break;
+        }
+      }
+      if (g.job) {
+        const { q, ids } = g.job;
+        const key = r.questions[q],
+          photo = lookup(key);
+        const prompts = new Map(pending(r, q).map((e) => [e.job, e.prompt]));
+        result = {
+          question: photo?.question ?? key,
+          photo: photo?.id,
+          jobs: ids
+            .filter((id) => prompts.has(id))
+            .map((id) => ({ id, prompt: prompts.get(id) })),
+        };
+      }
+    } else {
+      const e = g.job && pending(r, g.job.q).find((e) => e.job === b.id);
+      if (!e || !g.job.ids.includes(e.job)) reject("Picture expired.", 409);
+      if (b.failed === true) e.status = "failed";
+      else {
+        this.image(e.job, r.code, b.image);
+        e.status = "ready";
+      }
+      r.receipt ??= { secret: b.secret, ids: [] };
+      r.receipt.ids.push(e.job);
+      this.advance(r, now);
+      result = { ok: true, done: !r.generator };
     }
     this.save(r);
     return json(result);
@@ -492,6 +578,8 @@ export class Party extends DurableObject {
         now + 600000,
       )[0].n;
       if (count > 15) return json({ error: "Too many rooms. Try later." });
+      const hostCloud = b.hostCloud === true;
+      if (b.auto && hostCloud) reject("Choose one way to draw pictures.");
       if (b.auto && !online) reject("Runner offline. Try again in a moment.");
       const mode = ["pictures", "mixed"].includes(b.mode) ? b.mode : "text";
       const selected = (key) =>
@@ -521,8 +609,9 @@ export class Party extends DurableObject {
         phase: "lobby",
         players: [],
         displayToken: id(),
-        per: b.auto ? 60000 : 180000,
-        auto: !!b.auto,
+        per: b.auto || hostCloud ? 60000 : 180000,
+        auto: !!b.auto || hostCloud,
+        hostCloud,
         layout: b.layout === "gallery" ? "gallery" : "classic",
         expires: now + ttl,
         mode,
@@ -547,7 +636,7 @@ export class Party extends DurableObject {
     } else r = this.load(clean(b.code, 5));
     if (["pair", "task", "finish"].includes(a)) {
       this.advance(r, now);
-      return this.personal(a, b, r, now, req);
+      return this.generate(a, b, r, now, req);
     }
     const display = !!r.displayToken && b.token === r.displayToken;
     if (display && a !== "state" && a !== "image")
@@ -576,23 +665,41 @@ export class Party extends DurableObject {
     let me = r.players.find((x) => x.token === b.token);
     if (!me && !display) reject("Rejoin this room.", 401);
     const host = !display && me === r.players[0];
+    const controlsCloud = r.hostCloud && host && req.headers.has("x-email");
     const before = JSON.stringify(r);
     this.advance(r, now);
     if (a === "connect" || a === "disconnect") {
-      if (
+      if (r.hostCloud) {
+        if (!controlsCloud)
+          reject("Only the signed-in host can pair Codex.", 403);
+        if (!needsCloud(r)) reject("Pair again on the rematch rules screen.");
+      } else if (
         r.auto ||
         !["lobby", "rules", "write"].includes(r.phase) ||
         (r.phase === "write" && me.step >= QUESTIONS)
       )
         reject("Connect in a player-generated game.");
-      delete me.generator;
-      delete me.drawFailed;
-      delete me.receipt;
+      const owner = r.hostCloud ? r : me;
+      delete owner.generator;
+      delete owner.drawFailed;
+      delete owner.receipt;
       if (a === "connect")
-        me.generator = {
+        owner.generator = {
           pin: id().replaceAll("-", "").slice(0, 20),
           expires: now + 300000,
         };
+    } else if (a === "skip") {
+      if (
+        !controlsCloud ||
+        r.phase !== "wait" ||
+        b.q !== r.q ||
+        b.until !== r.until
+      )
+        reject(
+          "Only the host can skip pending pictures for this question.",
+          403,
+        );
+      r.until = now;
     } else if (a === "start" && host && r.phase === "reveal")
       this.open(r, r.q + 1, now);
     else if (
@@ -612,7 +719,12 @@ export class Party extends DurableObject {
         r.players.length < 3
       )
         reject("Need at least 3 players and the host.");
-      if (r.auto && !online) reject("Runner offline. Try again in a moment.");
+      if (r.hostCloud) {
+        if (!controlsCloud || !connected(r.generator, now))
+          reject("Connect your room’s Codex before starting.");
+        delete r.receipt;
+      } else if (r.auto && !online)
+        reject("Runner offline. Try again in a moment.");
       this.sql("DELETE FROM pictures WHERE room=?", r.code);
       this.sql("DELETE FROM jobs WHERE room=?", r.code);
       deal(r);
@@ -651,12 +763,13 @@ export class Party extends DurableObject {
       } else if (r.auto) {
         e.status = "waiting";
         // the room's WAIT cap decides lateness; this only bounds a stuck queue
-        this.sql(
-          "INSERT INTO jobs VALUES(?,?,?,0)",
-          e.job,
-          r.code,
-          now + 600000,
-        );
+        if (!r.hostCloud)
+          this.sql(
+            "INSERT INTO jobs VALUES(?,?,?,0)",
+            e.job,
+            r.code,
+            now + 600000,
+          );
         me.entries[me.step] = e;
         this.nextStep(me, now + r.per);
       } else this.acceptPicture(r, me, e, b.image, now);
@@ -699,6 +812,11 @@ export class Party extends DurableObject {
       ? r.questions[writing ? step : r.q]
       : undefined;
     const photo = lookup(key);
+    const pairing = controlsCloud ? r.generator : me?.generator;
+    const waiting =
+      r.hostCloud && r.phase === "wait"
+        ? r.players.map((x) => x.entries[r.q]).filter(Boolean)
+        : undefined;
     return json({
       mode: r.mode ?? "text",
       textDeck: r.textDeck ?? "original",
@@ -711,6 +829,16 @@ export class Party extends DurableObject {
           ? r.displayToken
           : undefined,
       auto: r.auto,
+      hostCloud: r.hostCloud,
+      cloudStatus:
+        controlsCloud && ["lobby", "rules", "write", "wait"].includes(r.phase)
+          ? (generatorStatus(r, now) ?? "unpaired")
+          : undefined,
+      cloudProgress: waiting && {
+        submitted: waiting.length,
+        ready: waiting.filter((e) => e.status === "ready").length,
+        failed: waiting.filter((e) => e.status === "failed").length,
+      },
       layout: r.layout ?? "classic",
       phase: r.phase,
       q: r.q,
@@ -720,8 +848,8 @@ export class Party extends DurableObject {
       until: writing ? until : r.until,
       now,
       invite: r.phase === "lobby" && !r.creator ? r.invite : undefined,
-      pairing: me?.generator?.pin,
-      pairingUntil: me?.generator?.expires,
+      pairing: pairing?.pin,
+      pairingUntil: pairing?.expires,
       generator: generatorStatus(me, now),
       missed:
         (!r.auto && writing && me?.step > 0 && !me.entries[me.step - 1]) ||
