@@ -1,6 +1,6 @@
 # Promptionary
 
-[Play in your browser](https://promptionary.hooong-yang.workers.dev) · 3–8 players · 5 questions a game · 100 questions
+[Play in your browser](https://promptionary.hooong-yang.workers.dev) · 3–8 players · 5 questions a game · 100 text questions and 100 illustrated setups
 
 Everyone sees the same question, like **What’s just outside the frame of this luxury rental listing?** You write an image prompt. The room votes on the anonymous pictures, then finds out who wrote what.
 
@@ -59,9 +59,9 @@ The deployment script preserves Worker secrets: RUNNER_SECRET, ACCESS_TEAM (`shi
 
 ## Picture rounds
 
-In **Host game**, choose **Mixed** for three text and two photo prompts or **Picture Party** for five photos. Classic text is the default. Expand **Choose packs and formats** to narrow the pool. Choices apply to all seats and rematches. Every pack is curated, including Headlines, which is a snapshot rather than a live feed.
+In **Host game**, choose **Mixed** for three text and two illustrated prompts or **Picture Party** for five illustrations. Classic text is the default. Expand **Choose packs and formats** to narrow the pool. Choices apply to all seats and rematches. Choose any combination of **Famous People** (48), **Recent Events** (26) and **Memes** (26). Recent Events is a curated 2026 selection. The scenarios are fictional.
 
-Tap the reference to enlarge it, view attribution or save it. In upload mode attach the saved photo to the copied prompt in your generator. In automatic mode the runner attaches the corresponding bundled JPEG. The output is a new fictional frame. Precise pixel preservation and a consistent likeness are not guaranteed.
+Tap the reference to enlarge it, read event background or save it. In upload mode attach the saved illustration to the copied prompt in your generator. In automatic mode the runner attaches the corresponding bundled JPEG. The output is a new fictional frame. Precise pixel preservation and a consistent likeness are not guaranteed.
 
 ### Card selection
 
@@ -69,9 +69,9 @@ Use recognizable references with a clear subject at phone size. Give the player 
 
 - **What happens next?** Freeze an action or set one in motion in the question. Leave multiple possible visual consequences.
 - **Zoom out** uses a tight frame. Ask for an unexpected setting or a second subject outside it.
-- **Fill the blank** gives the player an open slot in a written setup next to a photo. The completed image shows their answer.
+- **Fill the blank** gives the player an open slot in a written setup next to a picture. The completed image shows their answer.
 - **Replace it** identifies a visible prop or feature to swap while preserving the rest of the scene.
 
-Use playful fictional setups. Avoid tragedy, accusations and invented news claims. Review topical cards for stale references when refreshing the deck. Give each new reference a new stable ID, include creator, source and license in [photos.json](photos.json), and put a resized JPEG in photos/. These Wikimedia Commons images retain their individual licenses. Follow the source links for original titles, licensing and attribution details. The game serves the bundled copies without contacting third-party image hosts during play.
+Use playful fictional setups. Avoid tragedy, accusations and invented news claims. Review topical cards for stale references when refreshing the deck. Give each new reference a fresh ID in [photos.json](photos.json) and put a square JPEG in photos/. The deck uses original AI illustrations. For Recent Events, link the event background separately. Keep the subject mid-action and the answer out of frame. Check the art alongside the question at phone size before publishing.
 
 Update the runner checkout and restart its service before publishing a deck change. Test with `npm test` and `npm run build`.

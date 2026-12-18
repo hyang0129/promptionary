@@ -1,1102 +1,728 @@
 [
   {
-    "id": "p001",
-    "pack": "Celebrity",
+    "id": "p101",
+    "pack": "Famous People",
     "format": "Zoom out",
-    "question": "Zoom out. What dish earned this look from Gordon Ramsay?",
-    "subject": "Gordon Ramsay",
-    "author": "Dave Pullig",
-    "source": "https://commons.wikimedia.org/wiki/File:Gordon_Ramsay_%283x4_cropped%29.jpg",
-    "license": "CC BY 2.0",
-    "url": "https://creativecommons.org/licenses/by/2.0"
+    "subject": "Gordon Ramsay inspects a plate",
+    "question": "Zoom out. What’s still moving on Gordon Ramsay’s plate?"
   },
   {
-    "id": "p002",
-    "pack": "Celebrity",
+    "id": "p102",
+    "pack": "Famous People",
     "format": "Fill the blank",
-    "question": "Taylor Swift’s new backup dancers are all ___. Show opening night.",
-    "subject": "Taylor Swift",
-    "author": "iHeartRadioCA",
-    "source": "https://commons.wikimedia.org/wiki/File:Taylor_Swift_at_the_2023_MTV_Video_Music_Awards_%283%29.png",
-    "license": "CC BY 3.0",
-    "url": "https://creativecommons.org/licenses/by/3.0"
+    "subject": "Taylor Swift peeks around the curtain",
+    "question": "Taylor’s dancers are stuck in traffic. Tonight’s choreography is performed by ___."
   },
   {
-    "id": "p003",
-    "pack": "Celebrity",
+    "id": "p103",
+    "pack": "Famous People",
     "format": "Zoom out",
-    "question": "Zoom out. What unlikely sporting event is Snoop Dogg commentating on?",
-    "subject": "Snoop Dogg",
-    "author": "Diego Serrano",
-    "source": "https://commons.wikimedia.org/wiki/File:Snoop_Dogg%2C_WrestleMania_XL_%28cropped%29_%28cropped%29.jpg",
-    "license": "CC BY 2.0",
-    "url": "https://creativecommons.org/licenses/by/2.0"
+    "subject": "Snoop Dogg in the commentary box",
+    "question": "Snoop’s calling the photo finish. Zoom out to show the two finalists."
   },
   {
-    "id": "p004",
-    "pack": "Celebrity",
+    "id": "p104",
+    "pack": "Famous People",
     "format": "What happens next?",
-    "question": "Keanu Reeves politely gives up his seat. Who takes it?",
-    "subject": "Keanu Reeves",
-    "author": "Gabriel Hutchinson / WikiPortraits",
-    "source": "https://commons.wikimedia.org/wiki/File:Keanu_Reeves_at_TIFF_2025_02_%28Cropped%29.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    "subject": "Keanu Reeves offers his subway seat",
+    "question": "Keanu gives up his seat. Show the passenger who needs all that legroom."
   },
   {
-    "id": "p005",
-    "pack": "Celebrity",
+    "id": "p105",
+    "pack": "Famous People",
     "format": "Fill the blank",
-    "question": "MrBeast just gave every person in the stadium a lifetime supply of ___.",
-    "subject": "MrBeast",
-    "author": "Tyren Redd",
-    "source": "https://commons.wikimedia.org/wiki/File:MrBeast_in_2026_%28cropped_4%29.png",
-    "license": "CC BY 4.0",
-    "url": "https://creativecommons.org/licenses/by/4.0"
+    "subject": "MrBeast holds a stadium giveaway",
+    "question": "MrBeast promised everyone in the stadium a lifetime supply of ___. Open the box."
   },
   {
-    "id": "p006",
-    "pack": "Celebrity",
+    "id": "p106",
+    "pack": "Famous People",
     "format": "Zoom out",
-    "question": "Zoom out to reveal the tiny thing the Rock needs help lifting.",
-    "subject": "Dwayne Johnson",
-    "author": "Harald Krichel / WikiPortraits",
-    "source": "https://commons.wikimedia.org/wiki/File:Dwayne_Johnson-1764_%284x5_cropped_with_moderate_headroom%29.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    "subject": "The Rock struggles to lift something",
+    "question": "Zoom out. Even the Rock needs a spotter to lift this."
   },
   {
-    "id": "p007",
-    "pack": "Celebrity",
+    "id": "p107",
+    "pack": "Famous People",
     "format": "Replace it",
-    "question": "Replace Lady Gaga’s outfit with something made entirely from the snack aisle.",
-    "subject": "Lady Gaga",
-    "author": "Carlos M. Vazquez II",
-    "source": "https://commons.wikimedia.org/wiki/File:Lady_Gaga_at_Joe_Biden%27s_inauguration_%28cropped_5%29.jpg",
-    "license": "CC BY 2.0",
-    "url": "https://creativecommons.org/licenses/by/2.0"
+    "subject": "Lady Gaga models silver couture",
+    "question": "Replace Gaga’s silver couture with a red carpet look from the gas station snack aisle."
   },
   {
-    "id": "p008",
-    "pack": "Celebrity",
+    "id": "p108",
+    "pack": "Famous People",
     "format": "Fill the blank",
-    "question": "Adele’s surprise duet partner steps out of the fog. It’s ___.",
-    "subject": "Adele",
-    "author": "Marc E.",
-    "source": "https://commons.wikimedia.org/wiki/File:Adele_2016.jpg",
-    "license": "CC BY 2.0",
-    "url": "https://creativecommons.org/licenses/by/2.0"
+    "subject": "Adele offers a second microphone",
+    "question": "Adele holds out the second mic. Stepping out of the fog is ___."
   },
   {
-    "id": "p009",
-    "pack": "Celebrity",
-    "format": "Zoom out",
-    "question": "Zoom out. What national treasure is Nicolas Cage protecting this time?",
-    "subject": "Nicolas Cage",
-    "author": "Kevin Paul",
-    "source": "https://commons.wikimedia.org/wiki/File:Nicolas_Cage_at_Los_Angeles_Comic_Con_2026-2.jpg",
-    "license": "CC BY 4.0",
-    "url": "https://creativecommons.org/licenses/by/4.0"
-  },
-  {
-    "id": "p010",
-    "pack": "Celebrity",
+    "id": "p109",
+    "pack": "Famous People",
     "format": "What happens next?",
-    "question": "Rihanna opens her new umbrella. What happens underneath it?",
-    "subject": "Rihanna",
-    "author": "SIGMA",
-    "source": "https://commons.wikimedia.org/wiki/File:Rihanna_Fenty_2018.png",
-    "license": "CC BY 3.0",
-    "url": "https://creativecommons.org/licenses/by/3.0"
+    "subject": "Nicolas Cage guards a vault",
+    "question": "Nicolas Cage opens the vault. What national treasure rolls out?"
   },
   {
-    "id": "p011",
-    "pack": "Celebrity",
+    "id": "p110",
+    "pack": "Famous People",
     "format": "What happens next?",
-    "question": "Jack Black plays one forbidden guitar chord. Show the immediate aftermath.",
-    "subject": "Jack Black",
-    "author": "Raph_PH",
-    "source": "https://commons.wikimedia.org/wiki/File:TenaciousDO2160623_%2838_of_62%29_Jack_Black.jpg",
-    "license": "CC BY 2.0",
-    "url": "https://creativecommons.org/licenses/by/2.0"
+    "subject": "Rihanna opens a yellow umbrella",
+    "question": "Rihanna opens her umbrella. What starts raining underneath it?"
   },
   {
-    "id": "p012",
-    "pack": "Celebrity",
+    "id": "p111",
+    "pack": "Famous People",
+    "format": "What happens next?",
+    "subject": "Jack Black strikes a chord",
+    "question": "Jack Black hits the forbidden chord. What bursts through the stage?"
+  },
+  {
+    "id": "p112",
+    "pack": "Famous People",
     "format": "Zoom out",
-    "question": "Zoom out. What’s Tom Cruise running from in his lowest-budget stunt?",
-    "subject": "Tom Cruise",
-    "author": "Kevin Paul",
-    "source": "https://commons.wikimedia.org/wiki/File:Tom_Cruise_at_53rd_Saturn_Awards_2026-01.jpg",
-    "license": "CC BY 4.0",
-    "url": "https://creativecommons.org/licenses/by/4.0"
+    "subject": "Tom Cruise sprints through a market",
+    "question": "Zoom out. What’s chasing Tom Cruise on a stunt budget of $12?"
   },
   {
-    "id": "p013",
-    "pack": "Celebrity",
+    "id": "p113",
+    "pack": "Famous People",
     "format": "Fill the blank",
-    "question": "Beyoncé’s stadium tour has a new form of transportation. She rides a giant ___.",
-    "subject": "Beyoncé",
-    "author": "Raph_PH",
-    "source": "https://commons.wikimedia.org/wiki/File:Beyonc%C3%A9_-_Tottenham_Hotspur_Stadium_-_1st_June_2023_%2810_of_118%29_%2852946364598%29_%28best_crop%29.jpg",
-    "license": "CC BY 2.0",
-    "url": "https://creativecommons.org/licenses/by/2.0"
+    "subject": "Beyoncé holds a pair of reins",
+    "question": "The stadium roof opens. Beyoncé rides in on a giant ___."
   },
   {
-    "id": "p014",
-    "pack": "Celebrity",
+    "id": "p114",
+    "pack": "Famous People",
     "format": "Fill the blank",
-    "question": "Ed Sheeran’s guitar broke. Tonight he’s playing a ___.",
-    "subject": "Ed Sheeran",
-    "author": "Number 10",
-    "source": "https://commons.wikimedia.org/wiki/File:Ed_Sheeran_2022_%283x4_crop%29.jpg",
-    "license": "CC BY 2.0",
-    "url": "https://creativecommons.org/licenses/by/2.0"
+    "subject": "Ed Sheeran looks at a broken guitar",
+    "question": "Ed’s guitar just broke. A roadie hands him a perfectly playable ___."
   },
   {
-    "id": "p015",
-    "pack": "Celebrity",
+    "id": "p115",
+    "pack": "Famous People",
     "format": "Zoom out",
-    "question": "Zoom out. Shaq finally found a vehicle his size. What is it?",
-    "subject": "Shaquille O'Neal",
-    "author": "TechCrunch",
-    "source": "https://commons.wikimedia.org/wiki/File:TechCrunch_Disrupt_2023_-_Day_1_%28cropped%29.jpg",
-    "license": "CC BY 2.0",
-    "url": "https://creativecommons.org/licenses/by/2.0"
+    "subject": "Shaq grips a steering wheel",
+    "question": "Zoom out to reveal the only ride at the fair that fits Shaq."
   },
   {
-    "id": "p016",
-    "pack": "Celebrity",
+    "id": "p116",
+    "pack": "Famous People",
     "format": "Replace it",
-    "question": "Replace Dolly Parton’s stage outfit with something from a hardware store.",
-    "subject": "Dolly Parton",
-    "author": "David Gahr",
-    "source": "https://commons.wikimedia.org/wiki/File:Young-Dolly-Parton_%28higher_quality_scan%29_%28cropped%29.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:Young-Dolly-Parton_%28higher_quality_scan%29_%28cropped%29.jpg"
+    "subject": "Dolly Parton in pink rhinestones",
+    "question": "Dolly’s tour bus stops at a hardware store. Replace every rhinestone with something from aisle six."
   },
   {
-    "id": "p017",
-    "pack": "Celebrity",
+    "id": "p117",
+    "pack": "Famous People",
     "format": "Fill the blank",
-    "question": "Martha Stewart’s holiday centerpiece is made of 400 tiny ___.",
-    "subject": "Martha Stewart",
-    "author": "Colleen Sturtevant",
-    "source": "https://commons.wikimedia.org/wiki/File:Martha_stewart.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    "subject": "Martha Stewart unveils a centerpiece",
+    "question": "Under Martha’s velvet cover is a holiday centerpiece made from 400 tiny ___."
   },
   {
-    "id": "p018",
-    "pack": "Celebrity",
+    "id": "p118",
+    "pack": "Famous People",
     "format": "Zoom out",
-    "question": "Zoom out. Where is Billie Eilish performing her quietest concert yet?",
-    "subject": "Billie Eilish",
-    "author": "Raph_PH",
-    "source": "https://commons.wikimedia.org/wiki/File:BillieEilishO2140725-39_-_54665577407_%28cropped%29.jpg",
-    "license": "CC BY 4.0",
-    "url": "https://creativecommons.org/licenses/by/4.0"
+    "subject": "Billie Eilish whispers into a microphone",
+    "question": "Zoom out. Who’s sleeping through Billie’s entire set?"
   },
   {
-    "id": "p019",
-    "pack": "Celebrity",
-    "format": "Fill the blank",
-    "question": "Sabrina Carpenter orders the world’s biggest espresso. It arrives in a ___.",
-    "subject": "Sabrina Carpenter",
-    "author": "Raph_PH",
-    "source": "https://commons.wikimedia.org/wiki/File:Sabrina_Carpenter_-_O2_Arena_2025_-_086_%28cropped_2_-_color_adjusted%29.jpg",
-    "license": "CC BY 2.0",
-    "url": "https://creativecommons.org/licenses/by/2.0"
-  },
-  {
-    "id": "p020",
-    "pack": "Celebrity",
-    "format": "Zoom out",
-    "question": "Zoom out. What is Zendaya using as a red carpet?",
-    "subject": "Zendaya",
-    "author": "PhilipRomano",
-    "source": "https://commons.wikimedia.org/wiki/File:Zendaya-byPhilipRomano.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
-  },
-  {
-    "id": "p021",
-    "pack": "Celebrity",
-    "format": "Fill the blank",
-    "question": "Timothée Chalamet arrives at his own lookalike contest. First prize goes to ___.",
-    "subject": "Timothée Chalamet",
-    "author": "Harald Krichel / WikiPortraits",
-    "source": "https://commons.wikimedia.org/wiki/File:Timoth%C3%A9e_Chalamet-63482_%28cropped%29.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
-  },
-  {
-    "id": "p022",
-    "pack": "Celebrity",
-    "format": "Zoom out",
-    "question": "Zoom out. What strange little creature is Pedro Pascal babysitting?",
-    "subject": "Pedro Pascal",
-    "author": "Bryan Berlin",
-    "source": "https://commons.wikimedia.org/wiki/File:Pedro_Pascal_at_the_2026_New_York_Film_Festival-042.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
-  },
-  {
-    "id": "p023",
-    "pack": "Celebrity",
+    "id": "p119",
+    "pack": "Famous People",
     "format": "Replace it",
-    "question": "Replace Conan O’Brien’s hair with a famous landmark.",
-    "subject": "Conan O'Brien",
-    "author": "Montclair Film",
-    "source": "https://commons.wikimedia.org/wiki/File:Conan_O%27Brien_2025.jpg",
-    "license": "CC BY 4.0",
-    "url": "https://creativecommons.org/licenses/by/4.0"
+    "subject": "Sabrina Carpenter orders espresso",
+    "question": "Replace Sabrina’s cup with the only vessel big enough for her Monday espresso."
   },
   {
-    "id": "p024",
-    "pack": "Tech",
+    "id": "p120",
+    "pack": "Famous People",
+    "format": "Zoom out",
+    "subject": "Zendaya steps into the flashbulbs",
+    "question": "Zoom out. What has Zendaya trained to carry her dress?"
+  },
+  {
+    "id": "p121",
+    "pack": "Famous People",
     "format": "Fill the blank",
-    "question": "Jensen Huang reaches into his jacket and pulls out the next generation of ___.",
-    "subject": "Jensen Huang",
-    "author": "Anderseidesvik",
-    "source": "https://commons.wikimedia.org/wiki/File:Jensen_Huang_Stanford_2026-04-30_010_%28cropped%29.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    "subject": "Timothée Chalamet at a lookalike contest",
+    "question": "Timothée came second in his own lookalike contest. The trophy goes to ___."
   },
   {
-    "id": "p025",
-    "pack": "Tech",
-    "format": "Zoom out",
-    "question": "Zoom out. What’s Elon Musk trying to launch into orbit this time?",
-    "subject": "Elon Musk",
-    "author": "Gage Skidmore",
-    "source": "https://commons.wikimedia.org/wiki/File:Elon_Musk_-_54820081119_%283x4_cropped%2C_Rule_of_thirds%29.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
-  },
-  {
-    "id": "p026",
-    "pack": "Tech",
-    "format": "What happens next?",
-    "question": "Sam Altman asks a robot to make him a sandwich. Show its interpretation.",
-    "subject": "Sam Altman",
-    "author": "首相官邸ホームページ",
-    "source": "https://commons.wikimedia.org/wiki/File:Meeting_with_Masayoshi_Son_and_Sam_Altman_%28February_3%2C_2025%29_%283x4_cropped_on_Altman%29.jpg",
-    "license": "CC BY 4.0",
-    "url": "https://creativecommons.org/licenses/by/4.0"
-  },
-  {
-    "id": "p027",
-    "pack": "Tech",
-    "format": "Zoom out",
-    "question": "Zoom out to show Mark Zuckerberg’s new virtual office.",
-    "subject": "Mark Zuckerberg",
-    "author": "The White House",
-    "source": "https://commons.wikimedia.org/wiki/File:P20260929DT-1655_%2855561811540%29_%28cropped_2%29.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:P20260929DT-1655_%2855561811540%29_%28cropped_2%29.jpg"
-  },
-  {
-    "id": "p028",
-    "pack": "Tech",
+    "id": "p122",
+    "pack": "Famous People",
     "format": "Fill the blank",
-    "question": "Bill Gates demos a smart home powered entirely by ___.",
-    "subject": "Bill Gates",
-    "author": "© European Union, 2026",
-    "source": "https://commons.wikimedia.org/wiki/File:Bill_Gates_at_the_European_Commission_-_P067383-987995_%28cropped%29_5.jpg",
-    "license": "CC BY 4.0",
-    "url": "https://creativecommons.org/licenses/by/4.0"
+    "subject": "Pedro Pascal checks a stroller",
+    "question": "Pedro promised he could babysit. Inside the stroller is a freshly hatched ___."
   },
   {
-    "id": "p029",
-    "pack": "Tech",
-    "format": "Fill the blank",
-    "question": "Tim Cook unveils a thinner, lighter, more expensive ___.",
-    "subject": "Tim Cook",
-    "author": "© European Union, 2026",
-    "source": "https://commons.wikimedia.org/wiki/File:Tim_Cook_in_New_York_City_-_2026_%28cropped%29.jpg",
-    "license": "CC BY 4.0",
-    "url": "https://creativecommons.org/licenses/by/4.0"
-  },
-  {
-    "id": "p030",
-    "pack": "Tech",
-    "format": "What happens next?",
-    "question": "Jeff Bezos opens a same-day delivery from space. What springs out?",
-    "subject": "Jeff Bezos",
-    "author": "SECWAR",
-    "source": "https://commons.wikimedia.org/wiki/File:260202-D-PM193-2205_SECWAR_Arsenal_of_Freedom_Tour_-_Florida_%283x4_cropped_on_Bezos_and_rotated%29.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:260202-D-PM193-2205_SECWAR_Arsenal_of_Freedom_Tour_-_Florida_%283x4_cropped_on_Bezos_and_rotated%29.jpg"
-  },
-  {
-    "id": "p031",
-    "pack": "Tech",
-    "format": "Fill the blank",
-    "question": "One more thing. Steve Jobs unveils the pocket-sized ___.",
-    "subject": "Steve Jobs",
-    "author": "Matthew Yohe at en.wikipedia",
-    "source": "https://commons.wikimedia.org/wiki/File:Steve_Jobs_Headshot_2010_%28cropped_6%29.jpg",
-    "license": "CC BY-SA 3.0",
-    "url": "https://creativecommons.org/licenses/by-sa/3.0"
-  },
-  {
-    "id": "p032",
-    "pack": "Tech",
-    "format": "What happens next?",
-    "question": "The search bar becomes real. What crawls out next to Sundar Pichai?",
-    "subject": "Sundar Pichai",
-    "author": "© European Union, 2026",
-    "source": "https://commons.wikimedia.org/wiki/File:Sundar_Pichai_-_2023_%28cropped%29.jpg",
-    "license": "CC BY 4.0",
-    "url": "https://creativecommons.org/licenses/by/4.0"
-  },
-  {
-    "id": "p033",
-    "pack": "Tech",
-    "format": "Zoom out",
-    "question": "Zoom out to reveal Steve Wozniak’s newest garage invention.",
-    "subject": "Steve Wozniak",
-    "author": "Gage Skidmore",
-    "source": "https://commons.wikimedia.org/wiki/File:Steve_Wozniak_by_Gage_Skidmore_3_%28cropped%29.jpg",
-    "license": "CC BY-SA 3.0",
-    "url": "https://creativecommons.org/licenses/by-sa/3.0"
-  },
-  {
-    "id": "p034",
-    "pack": "Politics",
-    "format": "Fill the blank",
-    "question": "Donald Trump cuts the ribbon at the world’s largest golden ___.",
-    "subject": "Donald Trump",
-    "author": "Daniel Torok",
-    "source": "https://commons.wikimedia.org/wiki/File:Official_Presidential_Portrait_of_President_Donald_J._Trump_%282025%29.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:Official_Presidential_Portrait_of_President_Donald_J._Trump_%282025%29.jpg"
-  },
-  {
-    "id": "p035",
-    "pack": "Politics",
-    "format": "Zoom out",
-    "question": "Zoom out. Who’s challenging Barack Obama to a game of basketball?",
-    "subject": "Barack Obama",
-    "author": "Official White House Photo by Pete Souza",
-    "source": "https://commons.wikimedia.org/wiki/File:President_Barack_Obama.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:President_Barack_Obama.jpg"
-  },
-  {
-    "id": "p036",
-    "pack": "Politics",
-    "format": "Fill the blank",
-    "question": "Bernie Sanders shows up to the beach wearing his famous mittens and ___.",
-    "subject": "Bernie Sanders",
-    "author": "Anderseidesvik",
-    "source": "https://commons.wikimedia.org/wiki/File:Bernie_Sanders_February_2026_%28cropped%29.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
-  },
-  {
-    "id": "p037",
-    "pack": "Politics",
-    "format": "Zoom out",
-    "question": "Zoom out to see what Emmanuel Macron is judging at the village fair.",
-    "subject": "Emmanuel Macron",
-    "author": "Nebojša Tejić",
-    "source": "https://commons.wikimedia.org/wiki/File:Emmanuel_Macron_2025_%28cropped%29.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:Emmanuel_Macron_2025_%28cropped%29.jpg"
-  },
-  {
-    "id": "p038",
-    "pack": "Politics",
-    "format": "Fill the blank",
-    "question": "Justin Trudeau’s ceremonial socks each contain a tiny ___.",
-    "subject": "Justin Trudeau",
-    "author": "Justin Trudeau – Prime Minister of Canada",
-    "source": "https://commons.wikimedia.org/wiki/File:Prime_Minister_Trudeau%27s_message_on_Christmas_2023_%280m29s%29_%28cropped%29.jpg",
-    "license": "CC BY 3.0",
-    "url": "https://creativecommons.org/licenses/by/3.0"
-  },
-  {
-    "id": "p039",
-    "pack": "Politics",
-    "format": "Zoom out",
-    "question": "Zoom out. How is Joe Biden transporting a hundred ice cream cones?",
-    "subject": "Joe Biden",
-    "author": "Adam Schultz",
-    "source": "https://commons.wikimedia.org/wiki/File:Joe_Biden_presidential_portrait.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:Joe_Biden_presidential_portrait.jpg"
-  },
-  {
-    "id": "p040",
-    "pack": "Politics",
-    "format": "Zoom out",
-    "question": "Zoom out. Who’s waiting in line for a blessing from Pope Leo?",
-    "subject": "Pope Leo XIV",
-    "author": "Edgar Beltrán, The Pillar",
-    "source": "https://commons.wikimedia.org/wiki/File:Pope_Leo_XIV_3_%283x4_cropped%29.png",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
-  },
-  {
-    "id": "p041",
-    "pack": "Politics",
-    "format": "Fill the blank",
-    "question": "Mark Carney announces Canada’s new national sport, competitive ___.",
-    "subject": "Mark Carney",
-    "author": "Bryan Berlin",
-    "source": "https://commons.wikimedia.org/wiki/File:Mark_Carney_Argentina_v_Spain_19_July_2026-303_%283x4_close_up_cropped%29.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
-  },
-  {
-    "id": "p042",
-    "pack": "Sports",
-    "format": "Fill the blank",
-    "question": "Messi lines up a World Cup free kick. The entire defensive wall is made of ___.",
-    "subject": "Lionel Messi",
-    "author": "Bryan Berlin / WikiPortraits",
-    "source": "https://commons.wikimedia.org/wiki/File:Leo_Messi_Argentina_v_Egypt_7_July_2026-1.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
-  },
-  {
-    "id": "p043",
-    "pack": "Sports",
-    "format": "What happens next?",
-    "question": "Ronaldo jumps for his signature celebration. Where does he land?",
-    "subject": "Cristiano Ronaldo",
-    "author": "Bryan Berlin / WikiPortraits",
-    "source": "https://commons.wikimedia.org/wiki/File:Cristiano_Ronaldo_Croatia_v_Portugal_2_July_2026-075_%28cropped%29.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
-  },
-  {
-    "id": "p044",
-    "pack": "Sports",
-    "format": "Zoom out",
-    "question": "Zoom out. What’s LeBron trying to dunk through a regulation hoop?",
-    "subject": "LeBron James",
-    "author": "Erik Drost",
-    "source": "https://commons.wikimedia.org/wiki/File:LeBron_James_%2851959977144%29_%28cropped2%29.jpg",
-    "license": "CC BY 2.0",
-    "url": "https://creativecommons.org/licenses/by/2.0"
-  },
-  {
-    "id": "p045",
-    "pack": "Sports",
-    "format": "Zoom out",
-    "question": "Zoom out. Where did Simone Biles put her balance beam?",
-    "subject": "Simone Biles",
-    "author": "Ocoudis",
-    "source": "https://commons.wikimedia.org/wiki/File:Simone_Biles_National_Team_2024.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
-  },
-  {
-    "id": "p046",
-    "pack": "Sports",
-    "format": "Zoom out",
-    "question": "Zoom out to reveal the one competitor faster than Usain Bolt.",
-    "subject": "Usain Bolt",
-    "author": "Barcex",
-    "source": "https://commons.wikimedia.org/wiki/File:25th_Laureus_World_Sports_Awards_-_Red_Carpet_-_Usain_Bolt_-_240422_190142_%28cropped%29.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
-  },
-  {
-    "id": "p047",
-    "pack": "Sports",
+    "id": "p123",
+    "pack": "Famous People",
     "format": "Replace it",
-    "question": "Replace Serena’s outfit with armor made from sports equipment.",
-    "subject": "Serena Williams",
-    "author": "AndrewHenkelman",
-    "source": "https://commons.wikimedia.org/wiki/File:Serena-Smiling-2020.png",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    "subject": "Conan O’Brien presents his quiff",
+    "question": "Replace Conan’s quiff with a landmark that follows the same curve."
   },
   {
-    "id": "p048",
-    "pack": "Sports",
+    "id": "p124",
+    "pack": "Famous People",
     "format": "Fill the blank",
-    "question": "Steph Curry shoots from so far away he’s standing on ___.",
-    "subject": "Stephen Curry",
-    "author": "Clément Bardot",
-    "source": "https://commons.wikimedia.org/wiki/File:Stephen_Curry%2C_Olympic_Games_2024_%28cropped%29.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    "subject": "Jensen Huang reaches inside his jacket",
+    "question": "Jensen reaches into his jacket. The next generation of computing runs on ___."
   },
   {
-    "id": "p049",
-    "pack": "Sports",
+    "id": "p125",
+    "pack": "Famous People",
     "format": "Zoom out",
-    "question": "Zoom out to see what’s sharing Michael Phelps’s swimming lane.",
-    "subject": "Michael Phelps",
-    "author": "Agência Brasil Fotografias",
-    "source": "https://commons.wikimedia.org/wiki/File:Michael_Phelps_Rio_Olympics_2016.jpg",
-    "license": "CC BY 2.0",
-    "url": "https://creativecommons.org/licenses/by/2.0"
+    "subject": "Elon Musk points toward the sky",
+    "question": "Zoom out. What did Elon accidentally launch with the rocket?"
   },
   {
-    "id": "p050",
-    "pack": "Sports",
+    "id": "p126",
+    "pack": "Famous People",
     "format": "What happens next?",
-    "question": "Ohtani hits a home run. Where does the ball land?",
-    "subject": "Shohei Ohtani",
-    "author": "All-Pro Reels from District of Columbia, USA",
-    "source": "https://commons.wikimedia.org/wiki/File:Dodgers_at_Nationals_%2853677192000%29_%28cropped%29.jpg",
-    "license": "CC BY-SA 2.0",
-    "url": "https://creativecommons.org/licenses/by-sa/2.0"
+    "subject": "Sam Altman hands bread to a robot",
+    "question": "Sam asks the robot to make him a sandwich. Show how literally it takes him."
   },
   {
-    "id": "p051",
-    "pack": "Sports",
-    "format": "Fill the blank",
-    "question": "Max Verstappen’s pit crew just fitted his car with four giant ___.",
-    "subject": "Max Verstappen",
-    "author": "Steffen Prößdorf",
-    "source": "https://commons.wikimedia.org/wiki/File:2024-08-25_Motorsport%2C_Formel_1%2C_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3973_by_Stepro_%28medium_crop%29.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
-  },
-  {
-    "id": "p052",
-    "pack": "Sports",
-    "format": "Fill the blank",
-    "question": "Naomi Osaka’s new doubles partner is a giant ___.",
-    "subject": "Naomi Osaka",
-    "author": "Hameltion",
-    "source": "https://commons.wikimedia.org/wiki/File:Naomi_Osaka_%282025_DC_Open%29_01_%28cropped%29.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
-  },
-  {
-    "id": "p053",
-    "pack": "Sports",
+    "id": "p127",
+    "pack": "Famous People",
     "format": "Zoom out",
-    "question": "Zoom out to reveal what the Turkish sharpshooter keeps in his other hand.",
-    "subject": "Yusuf Dikeç",
-    "author": "07",
-    "source": "https://commons.wikimedia.org/wiki/File:Yusuf_Dike%C3%A7_in_Yerevan_Airport_%28cropped%29.jpg",
-    "license": "CC BY 4.0",
-    "url": "https://creativecommons.org/licenses/by/4.0"
+    "subject": "Mark Zuckerberg tries on a headset",
+    "question": "Zoom out. Who’s in the next cubicle in Mark’s virtual office?"
   },
   {
-    "id": "p054",
-    "pack": "Sports",
+    "id": "p128",
+    "pack": "Famous People",
     "format": "Fill the blank",
-    "question": "Michael Jordan unveils his new basketball shoes made entirely of ___.",
-    "subject": "Michael Jordan",
-    "author": "DOD photo by D. Myles Cullen",
-    "source": "https://commons.wikimedia.org/wiki/File:Michael_Jordan_in_2014.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:Michael_Jordan_in_2014.jpg"
+    "subject": "Bill Gates demonstrates a model house",
+    "question": "Bill unplugs the solar panels. The whole house switches over to ___."
   },
   {
-    "id": "p055",
-    "pack": "Sports",
+    "id": "p129",
+    "pack": "Famous People",
+    "format": "Fill the blank",
+    "subject": "Tim Cook lifts the blue cover",
+    "question": "Tim unveils something thinner, lighter and twice the price. It’s a ___ without a headphone jack."
+  },
+  {
+    "id": "p130",
+    "pack": "Famous People",
+    "format": "What happens next?",
+    "subject": "Jeff Bezos opens a glowing box",
+    "question": "Jeff opens a same-day delivery from space. What springs out and hugs him?"
+  },
+  {
+    "id": "p131",
+    "pack": "Famous People",
+    "format": "Fill the blank",
+    "subject": "Steve Jobs holds up one finger",
+    "question": "One more thing. Steve pulls a pocket-sized ___ out of his jeans."
+  },
+  {
+    "id": "p132",
+    "pack": "Famous People",
+    "format": "What happens next?",
+    "subject": "Sundar Pichai conjures a search bar",
+    "question": "The search bar opens like a trapdoor. What’s the first thing to crawl out?"
+  },
+  {
+    "id": "p133",
+    "pack": "Famous People",
     "format": "Zoom out",
-    "question": "Zoom out. What’s guarding the last hole on Tiger’s golf course?",
-    "subject": "Tiger Woods",
-    "author": "The White House",
-    "source": "https://commons.wikimedia.org/wiki/File:President_Donald_Trump_hosts_a_reception_honoring_Black_History_Month_%2854341713089%29_%28cropped%29.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:President_Donald_Trump_hosts_a_reception_honoring_Black_History_Month_%2854341713089%29_%28cropped%29.jpg"
+    "subject": "Steve Wozniak solders in a garage",
+    "question": "Zoom out. What household chore did Woz just spend six years automating?"
   },
   {
-    "id": "p056",
-    "pack": "Sports",
+    "id": "p134",
+    "pack": "Famous People",
+    "format": "Fill the blank",
+    "subject": "Donald Trump cuts a ribbon",
+    "question": "The ribbon drops. Trump has just opened the world’s largest gold-plated ___."
+  },
+  {
+    "id": "p135",
+    "pack": "Famous People",
+    "format": "Zoom out",
+    "subject": "Barack Obama dribbles a basketball",
+    "question": "Zoom out. Who’s beating Obama by 30 points in his driveway?"
+  },
+  {
+    "id": "p136",
+    "pack": "Famous People",
+    "format": "Fill the blank",
+    "subject": "Messi takes a free kick",
+    "question": "Messi looks up. The entire defensive wall is made of ___."
+  },
+  {
+    "id": "p137",
+    "pack": "Famous People",
+    "format": "What happens next?",
+    "subject": "Ronaldo launches into a celebration",
+    "question": "Ronaldo starts his signature jump. Show the extremely inconvenient place he lands."
+  },
+  {
+    "id": "p138",
+    "pack": "Famous People",
+    "format": "Zoom out",
+    "subject": "LeBron James reaches for the hoop",
+    "question": "Zoom out. What is LeBron about to squeeze through a regulation hoop?"
+  },
+  {
+    "id": "p139",
+    "pack": "Famous People",
+    "format": "Zoom out",
+    "subject": "Simone Biles balances on one foot",
+    "question": "Zoom out. What’s Simone using as a balance beam on vacation?"
+  },
+  {
+    "id": "p140",
+    "pack": "Famous People",
+    "format": "Zoom out",
+    "subject": "Usain Bolt glances sideways",
+    "question": "Zoom out to reveal the one competitor making Bolt nervous."
+  },
+  {
+    "id": "p141",
+    "pack": "Famous People",
     "format": "Replace it",
-    "question": "Replace Tony Hawk’s skateboard with something borrowed from a restaurant.",
-    "subject": "Tony Hawk",
-    "author": "Cmichel67",
-    "source": "https://commons.wikimedia.org/wiki/File:Tony_Hawk_2026.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    "subject": "Serena Williams prepares a forehand",
+    "question": "Replace Serena’s racket with something borrowed from the garden shed."
   },
   {
-    "id": "p057",
-    "pack": "Internet",
+    "id": "p142",
+    "pack": "Famous People",
+    "format": "Fill the blank",
+    "subject": "Steph Curry releases a shot",
+    "question": "Steph is shooting from so far away he’s standing on ___."
+  },
+  {
+    "id": "p143",
+    "pack": "Famous People",
+    "format": "Zoom out",
+    "subject": "Michael Phelps cuts through the water",
+    "question": "Zoom out. Who misunderstood the words “share a lane”?"
+  },
+  {
+    "id": "p144",
+    "pack": "Famous People",
     "format": "What happens next?",
-    "question": "The canal is blocked. What wildly overqualified rescue team arrives next?",
-    "subject": "2021 Suez Canal obstruction",
-    "author": "NASA JSC ISS image library",
-    "source": "https://commons.wikimedia.org/wiki/File:Ever_Given_in_Suez_Canal_viewed_from_ISS_%28cropped%29_3_to_2.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:Ever_Given_in_Suez_Canal_viewed_from_ISS_%28cropped%29_3_to_2.jpg"
+    "subject": "Shohei Ohtani watches a home run",
+    "question": "Ohtani hits one out of the park. Show whose dinner it lands in."
   },
   {
-    "id": "p058",
-    "pack": "Internet",
+    "id": "p145",
+    "pack": "Famous People",
     "format": "Fill the blank",
-    "question": "The Ever Given’s new cargo is a single enormous ___. Show it on deck.",
-    "subject": "Ever Given",
-    "author": "© S.J. de Waard / CC-BY-SA-4.0 (via Wikimedia Commons)",
-    "source": "https://commons.wikimedia.org/wiki/File:IMO_9811000_EVER_GIVEN_%2809%29.JPG",
-    "license": "CC BY-SA 3.0",
-    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    "subject": "Max Verstappen waits in the pits",
+    "question": "The pit crew ran out of tires. Max leaves with four enormous ___."
   },
   {
-    "id": "p059",
-    "pack": "Internet",
-    "format": "Zoom out",
-    "question": "Zoom out. Who’s holding the other end of the balloon string?",
-    "subject": "2023 Chinese balloon incident",
-    "author": "Department of Defense",
-    "source": "https://commons.wikimedia.org/wiki/File:U-2_Pilot_over_Central_Continental_United_States_%287644960%29_%28cropped%29.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:U-2_Pilot_over_Central_Continental_United_States_%287644960%29_%28cropped%29.jpg"
-  },
-  {
-    "id": "p060",
-    "pack": "Internet",
+    "id": "p146",
+    "pack": "Famous People",
     "format": "Fill the blank",
-    "question": "Moo Deng gets a new roommate at the zoo. It’s a very nervous ___.",
-    "subject": "Moo Deng",
-    "author": "MGR Online VDO",
-    "source": "https://commons.wikimedia.org/wiki/File:Moo_deng_%E0%B8%AB%E0%B8%A1%E0%B8%B9%E0%B9%80%E0%B8%94%E0%B9%89%E0%B8%87_%282024-09-11%29_-_img_02.jpg",
-    "license": "CC BY 3.0",
-    "url": "https://creativecommons.org/licenses/by/3.0"
+    "subject": "Naomi Osaka raises a hand for a high five",
+    "question": "Naomi’s new doubles partner reaches down for a high five. It’s a giant ___."
   },
   {
-    "id": "p061",
-    "pack": "Internet",
+    "id": "p147",
+    "pack": "Famous People",
+    "format": "Fill the blank",
+    "subject": "Michael Jordan opens a glowing shoebox",
+    "question": "Jordan opens the box. The new sneakers are made entirely of ___."
+  },
+  {
+    "id": "p148",
+    "pack": "Famous People",
+    "format": "Replace it",
+    "subject": "Tony Hawk catches air",
+    "question": "Swap Tony’s skateboard for something he borrowed from a diner."
+  },
+  {
+    "id": "p149",
+    "pack": "Memes",
     "format": "Zoom out",
-    "question": "Zoom out. What’s the one thing that could make this cat even grumpier?",
+    "subject": "Distracted boyfriend",
+    "question": "Zoom out. What just made him risk the entire relationship?"
+  },
+  {
+    "id": "p150",
+    "pack": "Memes",
+    "format": "Replace it",
+    "subject": "Two red buttons",
+    "question": "Swap the red buttons for two equally irresistible snacks. He can only pick one."
+  },
+  {
+    "id": "p151",
+    "pack": "Memes",
+    "format": "Replace it",
+    "subject": "Is this a pigeon?",
+    "question": "Replace the butterfly with the least birdlike thing he could mistake for a pigeon."
+  },
+  {
+    "id": "p152",
+    "pack": "Memes",
+    "format": "Zoom out",
+    "subject": "Woman yelling at dinner",
+    "question": "Zoom out. Who just asked to split the bill evenly?"
+  },
+  {
+    "id": "p153",
+    "pack": "Memes",
+    "format": "Replace it",
+    "subject": "White cat at the dinner table",
+    "question": "Replace the salad with the only dish that could make the cat angrier."
+  },
+  {
+    "id": "p154",
+    "pack": "Memes",
+    "format": "Zoom out",
+    "subject": "This is fine, underwater edition",
+    "question": "Zoom out. Where’s all the water coming from?"
+  },
+  {
+    "id": "p155",
+    "pack": "Memes",
+    "format": "Fill the blank",
+    "subject": "Change my mind",
+    "question": "He’ll change his mind if you put one ___ on that table."
+  },
+  {
+    "id": "p156",
+    "pack": "Memes",
+    "format": "What happens next?",
+    "subject": "Last-minute highway exit",
+    "question": "He swerves across four lanes. What’s waiting at the end of the exit ramp?"
+  },
+  {
+    "id": "p157",
+    "pack": "Memes",
+    "format": "Zoom out",
+    "subject": "Popcorn spectator",
+    "question": "Zoom out. What tiny neighborhood drama has this guy brought popcorn to?"
+  },
+  {
+    "id": "p158",
+    "pack": "Memes",
+    "format": "Fill the blank",
+    "subject": "Corporate needs you to find the difference",
+    "question": "She’s holding a photo of her boss and a photo of ___. They’re identical."
+  },
+  {
+    "id": "p159",
+    "pack": "Memes",
+    "format": "Replace it",
+    "subject": "Dancing pallbearers",
+    "question": "Keep the dance. Swap the coffin for something even harder to carry in sync."
+  },
+  {
+    "id": "p160",
+    "pack": "Memes",
+    "format": "What happens next?",
+    "subject": "Work-from-home dress code",
+    "question": "The door swings open during his biggest video call. Who walks in?"
+  },
+  {
+    "id": "p161",
+    "pack": "Memes",
+    "format": "Zoom out",
+    "subject": "Hide the pain Harold",
+    "question": "Zoom out. What’s Harold pretending he knows how to fix?"
+  },
+  {
+    "id": "p162",
+    "pack": "Memes",
+    "format": "Zoom out",
+    "subject": "Epic handshake",
+    "question": "Zoom out to show the two unlikely allies who finally agree on something."
+  },
+  {
+    "id": "p163",
+    "pack": "Memes",
+    "format": "What happens next?",
+    "subject": "Keyboard cat",
+    "question": "The cat hits the last note. Who comes out to take a bow?"
+  },
+  {
+    "id": "p164",
+    "pack": "Memes",
+    "format": "Zoom out",
+    "subject": "Confused math",
+    "question": "Zoom out. What everyday task requires this much math?"
+  },
+  {
+    "id": "p165",
+    "pack": "Memes",
+    "format": "Fill the blank",
+    "subject": "Ever Given blocks the Suez Canal",
+    "question": "The tiny excavator calls for backup. The canal’s last hope is one enormous ___."
+  },
+  {
+    "id": "p166",
+    "pack": "Memes",
+    "format": "What happens next?",
+    "subject": "The ship’s mystery cargo",
+    "question": "The captain pulls the tarp off the shipment that held up global trade. What escapes?"
+  },
+  {
+    "id": "p167",
+    "pack": "Memes",
+    "format": "Zoom out",
+    "subject": "Mystery balloon",
+    "question": "Zoom out. Who lost their grip on the balloon string?"
+  },
+  {
+    "id": "p168",
+    "pack": "Memes",
+    "format": "Fill the blank",
+    "subject": "Moo Deng meets a crate",
+    "question": "The zoo ordered a roommate for Moo Deng. Inside the crate is a very nervous ___."
+  },
+  {
+    "id": "p169",
+    "pack": "Memes",
+    "format": "Zoom out",
     "subject": "Grumpy Cat",
-    "author": "Gage Skidmore from Peoria, AZ, United States of America",
-    "source": "https://commons.wikimedia.org/wiki/File:Grumpy_Cat_%2814556024763%29_%28cropped%29.jpg",
-    "license": "CC BY-SA 2.0",
-    "url": "https://creativecommons.org/licenses/by-sa/2.0"
+    "question": "Zoom out. What’s the one thing this cat hates more than Mondays?"
   },
   {
-    "id": "p062",
-    "pack": "Internet",
+    "id": "p170",
+    "pack": "Memes",
     "format": "Fill the blank",
-    "question": "Doge spent all the coins on a life-size ___.",
-    "subject": "Doge (meme)",
-    "author": "likeaduck",
-    "source": "https://commons.wikimedia.org/wiki/File:Doge_meme_example.jpg",
-    "license": "CC BY 2.0",
-    "url": "https://creativecommons.org/licenses/by/2.0"
+    "subject": "Doge cashes out",
+    "question": "Doge spends the last coin on a life-size ___. Much wow."
   },
   {
-    "id": "p063",
-    "pack": "Internet",
+    "id": "p171",
+    "pack": "Memes",
     "format": "Zoom out",
-    "question": "Zoom out. What’s this penguin trying to blend in with?",
-    "subject": "Pesto (penguin)",
-    "author": "User:HoseIsFaucet",
-    "source": "https://commons.wikimedia.org/wiki/File:Pesto_%28penguin%29_%28cropped%29.png",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    "subject": "Undercover penguin",
+    "question": "Zoom out. Which crowd is this penguin trying to blend into?"
   },
   {
-    "id": "p064",
-    "pack": "Internet",
+    "id": "p172",
+    "pack": "Memes",
     "format": "Replace it",
-    "question": "Replace the ice water with something from a movie theater.",
     "subject": "Ice Bucket Challenge",
-    "author": "slgckgc",
-    "source": "https://commons.wikimedia.org/wiki/File:Doing_the_ALS_Ice_Bucket_Challenge_%2814927191426%29.jpg",
-    "license": "CC BY 2.0",
-    "url": "https://creativecommons.org/licenses/by/2.0"
+    "question": "Replace the ice water with something from the cinema concession stand."
   },
   {
-    "id": "p065",
-    "pack": "Internet",
+    "id": "p173",
+    "pack": "Memes",
     "format": "Zoom out",
-    "question": "Zoom out. What’s the person planking on the counter hiding from?",
-    "subject": "Planking (fad)",
-    "author": "Donkey100",
-    "source": "https://commons.wikimedia.org/wiki/File:Planking_in_a_kitchen.jpg",
-    "license": "CC BY-SA 3.0",
-    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    "subject": "Planking",
+    "question": "Zoom out. What’s the man on the counter hiding from?"
   },
   {
-    "id": "p066",
-    "pack": "Internet",
+    "id": "p174",
+    "pack": "Memes",
     "format": "What happens next?",
-    "question": "Everyone freezes for the mannequin challenge. Who keeps moving?",
     "subject": "Mannequin Challenge",
-    "author": "Husam Abualshaikh",
-    "source": "https://commons.wikimedia.org/wiki/File:JU_Mannequin_challenge_01.jpg",
-    "license": "CC BY 3.0",
-    "url": "https://creativecommons.org/licenses/by/3.0"
+    "question": "Everyone freezes for the video. What keeps dancing?"
   },
   {
-    "id": "p067",
-    "pack": "Headlines",
-    "format": "Zoom out",
-    "question": "Zoom out from the Artemis II view. Who else is photographing Earth?",
-    "subject": "Artemis II",
-    "author": "NASA",
-    "source": "https://commons.wikimedia.org/wiki/File:Earthset_%28art002e009288%29.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:Earthset_%28art002e009288%29.jpg"
-  },
-  {
-    "id": "p068",
-    "pack": "Headlines",
-    "format": "Replace it",
-    "question": "Replace the rocket’s nose cone with something from a birthday party.",
-    "subject": "SpaceX Starship",
-    "author": "Steve Jurvetson",
-    "source": "https://commons.wikimedia.org/wiki/File:SpaceX_Starship_ignition_during_IFT-5.jpg",
-    "license": "CC BY 2.0",
-    "url": "https://creativecommons.org/licenses/by/2.0"
-  },
-  {
-    "id": "p069",
-    "pack": "Headlines",
+    "id": "p175",
+    "pack": "Recent Events",
     "format": "What happens next?",
-    "question": "The rocket booster comes in for a catch. Who else has a glove ready?",
-    "subject": "Starship flight test 5",
-    "author": "Steve Jurvetson / Starship Booster Return on Final Approach / CC BY 2.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Starship_Booster_Return_on_Final_Approach_%2854063904149%29.jpg",
-    "license": "CC BY 2.0",
-    "url": "https://creativecommons.org/licenses/by/2.0"
+    "subject": "Ski gatecrasher",
+    "question": "The dog crosses the Winter Games finish line. Show the podium ceremony.",
+    "source": "https://www.nbcolympics.com/news/dog-puts-bid-cross-country-gold-medal-milan-cortina-olympics"
   },
   {
-    "id": "p070",
-    "pack": "Headlines",
+    "id": "p176",
+    "pack": "Recent Events",
+    "format": "Zoom out",
+    "subject": "Curling controversy",
+    "question": "Zoom out. Who’s been hired to watch that finger for the rest of the tournament?",
+    "source": "https://apnews.com/article/6a5aa89763bb2aff9cabb98448e8cbf3"
+  },
+  {
+    "id": "p177",
+    "pack": "Recent Events",
+    "format": "What happens next?",
+    "subject": "Breakaway medals",
+    "question": "The medal pops off its ribbon. What does the coach use to attach it for good?",
+    "source": "https://www.bta.bg/en/milano-cortina-2026/news/1060247"
+  },
+  {
+    "id": "p178",
+    "pack": "Recent Events",
     "format": "Fill the blank",
-    "question": "The last float at the Paris opening ceremony is a giant ___.",
-    "subject": "2024 Summer Olympics opening ceremony",
-    "author": "U.S. Army * by Sgt. 1st Class Kulani Lakanaria",
-    "source": "https://commons.wikimedia.org/wiki/File:U_S_Olympic_Team_participates_in_2024_Opening_Ceremonies_in_Paris_%288554785%29.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:U_S_Olympic_Team_participates_in_2024_Opening_Ceremonies_in_Paris_%288554785%29.jpg"
+    "subject": "Olympic free skate",
+    "question": "The music cuts out mid-spin. Luckily, someone in the stands brought a ___.",
+    "source": "https://apnews.com/article/877857d830ca637525fbbf40eaf59c13"
   },
   {
-    "id": "p071",
-    "pack": "Headlines",
-    "format": "Replace it",
-    "question": "Replace the Vegas Sphere’s screen with an enormous household appliance.",
-    "subject": "Sphere (venue)",
-    "author": "Y2kcrazyjoker4",
-    "source": "https://commons.wikimedia.org/wiki/File:Sphere-exosphere-on-Jan-26-2024.jpg",
-    "license": "CC BY 4.0",
-    "url": "https://creativecommons.org/licenses/by/4.0"
+    "id": "p179",
+    "pack": "Recent Events",
+    "format": "What happens next?",
+    "subject": "Halftime wedding",
+    "question": "The couple cut their Super Bowl wedding cake. What jumps out before the second half?",
+    "source": "https://au.variety.com/2026/music/features/bad-bunny-super-bowl-producers-wedding-grammys-kid-grass-people-32965/"
   },
   {
-    "id": "p072",
-    "pack": "Headlines",
+    "id": "p180",
+    "pack": "Recent Events",
     "format": "Zoom out",
-    "question": "Zoom out. Which unlikely animal is about to try on this headset?",
-    "subject": "Apple Vision Pro",
-    "author": "BobSmith810",
-    "source": "https://commons.wikimedia.org/wiki/File:Apple_Vision_Pro_with_Solo_Knit_Band.jpg",
-    "license": "CC BY 4.0",
-    "url": "https://creativecommons.org/licenses/by/4.0"
+    "subject": "Halftime grass dancers",
+    "question": "Zoom out. What just made every blade of grass in the stadium panic?",
+    "source": "https://au.variety.com/2026/music/features/bad-bunny-super-bowl-producers-wedding-grammys-kid-grass-people-32965/"
   },
   {
-    "id": "p073",
-    "pack": "Headlines",
+    "id": "p181",
+    "pack": "Recent Events",
     "format": "Replace it",
-    "question": "Replace the Cybertruck’s wheels with something even more angular.",
-    "subject": "Tesla Cybertruck",
-    "author": "Mr.choppers",
-    "source": "https://commons.wikimedia.org/wiki/File:2024_Tesla_Cybertruck_Foundation_Series%2C_front_left_%28Greenwich%29.jpg",
-    "license": "CC BY-SA 3.0",
-    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    "subject": "Bad Bunny’s finale",
+    "question": "Swap Bad Bunny’s football for the last thing anyone should spike on a stadium stage.",
+    "source": "https://au.variety.com/2026/music/features/bad-bunny-super-bowl-producers-wedding-grammys-kid-grass-people-32965/"
   },
   {
-    "id": "p074",
-    "pack": "Headlines",
+    "id": "p182",
+    "pack": "Recent Events",
+    "format": "Replace it",
+    "subject": "Moo Deng turns two",
+    "question": "Replace Moo Deng’s fruit cake with the birthday present she actually wanted.",
+    "source": "https://www.youtube.com/watch?v=8DeKjxLbDdY"
+  },
+  {
+    "id": "p183",
+    "pack": "Recent Events",
+    "format": "Zoom out",
+    "subject": "Beijing robot half-marathon",
+    "question": "Zoom out. What’s waiting at the finish line that makes the robot run so fast?",
+    "source": "https://tech.yahoo.com/science/articles/humanoid-robots-race-past-humans-014142409.html"
+  },
+  {
+    "id": "p184",
+    "pack": "Recent Events",
     "format": "Fill the blank",
-    "question": "This robot’s first day of work is at a ___.",
-    "subject": "Humanoid robot",
-    "author": "NASA/Bill Stafford, James Blair, Regan Geeseman",
-    "source": "https://commons.wikimedia.org/wiki/File:Valkyrie-robot-3.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:Valkyrie-robot-3.jpg"
+    "subject": "Robot pit stop",
+    "question": "The robot’s battery dies at mile twelve. Its mechanic plugs it into a passing ___.",
+    "source": "https://tech.yahoo.com/science/articles/humanoid-robots-race-past-humans-014142409.html"
   },
   {
-    "id": "p075",
-    "pack": "Headlines",
+    "id": "p185",
+    "pack": "Recent Events",
+    "format": "What happens next?",
+    "subject": "World Cup opening ceremony",
+    "question": "Shakira hits the high note. What erupts from the center circle?",
+    "source": "https://apnews.com/article/608e920d1bf477e7aa544fd2b139331e"
+  },
+  {
+    "id": "p186",
+    "pack": "Recent Events",
+    "format": "Replace it",
+    "subject": "Three World Cup hosts",
+    "question": "Replace these fans’ hats with something that unites Mexico, Canada and the USA.",
+    "source": "https://apnews.com/article/608e920d1bf477e7aa544fd2b139331e"
+  },
+  {
+    "id": "p187",
+    "pack": "Recent Events",
+    "format": "Zoom out",
+    "subject": "Solar eclipse in Spain",
+    "question": "Zoom out. What are these beachgoers actually looking at through their eclipse glasses?",
+    "source": "https://science.nasa.gov/earth/earth-observatory/stops-along-the-path-of-totality/"
+  },
+  {
+    "id": "p188",
+    "pack": "Recent Events",
+    "format": "Replace it",
+    "subject": "Totality in Iceland",
+    "question": "Swap the Moon for something that only looks perfectly round from Iceland.",
+    "source": "https://science.nasa.gov/earth/earth-observatory/stops-along-the-path-of-totality/"
+  },
+  {
+    "id": "p189",
+    "pack": "Recent Events",
+    "format": "What happens next?",
+    "subject": "Oktoberfest opening tap",
+    "question": "The mayor taps the first keg in Munich. What comes pouring out instead of beer?",
+    "source": "https://apnews.com/article/73b9150319a18978b7e4e2687f5d3a0e"
+  },
+  {
+    "id": "p190",
+    "pack": "Recent Events",
+    "format": "Zoom out",
+    "subject": "Oktoberfest beer tent",
+    "question": "Zoom out. Who ordered this entire round for one?",
+    "source": "https://apnews.com/article/73b9150319a18978b7e4e2687f5d3a0e"
+  },
+  {
+    "id": "p191",
+    "pack": "Recent Events",
     "format": "Fill the blank",
-    "question": "The drone’s most urgent delivery is a single ___.",
-    "subject": "Delivery drone",
-    "author": "Roksenhorn",
-    "source": "https://commons.wikimedia.org/wiki/File:Zipline-package-drop.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    "subject": "Artemis II launch",
+    "question": "One last bag made it onto the Moon mission. NASA packed it full of emergency ___.",
+    "source": "https://www.nasa.gov/mission/artemis-ii/"
   },
   {
-    "id": "p076",
-    "pack": "Headlines",
-    "format": "Zoom out",
-    "question": "Zoom out. What’s hitching a lift on the rocket?",
-    "subject": "Falcon Heavy test flight",
-    "author": "SpaceX",
-    "source": "https://commons.wikimedia.org/wiki/File:Falcon_Heavy_Demo_Mission_%2839337245145%29.jpg",
-    "license": "CC0",
-    "url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    "id": "p192",
+    "pack": "Recent Events",
+    "format": "What happens next?",
+    "subject": "Floating hazelnut spread",
+    "question": "The jar floats through the Artemis II livestream. What drifts past the camera next?",
+    "source": "https://news.virginia.edu/content/qa-what-can-brands-learn-nutellas-artemis-ii-cameo"
   },
   {
-    "id": "p077",
-    "pack": "Headlines",
+    "id": "p193",
+    "pack": "Recent Events",
     "format": "Fill the blank",
-    "question": "The space roadster finally picks up a hitchhiker. It’s ___.",
-    "subject": "Elon Musk's Tesla Roadster",
-    "author": "SpaceX",
-    "source": "https://commons.wikimedia.org/wiki/File:Elon_Musk%27s_Tesla_Roadster_%2840143096241%29.jpg",
-    "license": "CC0",
-    "url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    "subject": "Lunar flyby selfie",
+    "question": "The astronauts check their selfie. Behind them, waving from the Moon, is ___.",
+    "source": "https://www.nasa.gov/mission/artemis-ii/"
   },
   {
-    "id": "p078",
-    "pack": "Headlines",
-    "format": "Replace it",
-    "question": "Replace the telescope’s gold mirrors with something from a bakery.",
-    "subject": "James Webb Space Telescope",
-    "author": "NASA",
-    "source": "https://commons.wikimedia.org/wiki/File:JWST_spacecraft_model_3.png",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:JWST_spacecraft_model_3.png"
-  },
-  {
-    "id": "p079",
-    "pack": "Headlines",
-    "format": "Replace it",
-    "question": "Replace the Moon in the eclipse with something equally round.",
-    "subject": "Solar eclipse of April 8, 2024",
-    "author": "NASA Headquarters / NASA/Keegan Barber",
-    "source": "https://commons.wikimedia.org/wiki/File:2024_Total_Solar_Eclipse_%28NHQ202404080102%29.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:2024_Total_Solar_Eclipse_%28NHQ202404080102%29.jpg"
-  },
-  {
-    "id": "p080",
-    "pack": "Everyday",
-    "format": "Replace it",
-    "question": "Replace the top tier of this wedding cake with something from a garage.",
-    "subject": "Wedding cake",
-    "author": "shine oa",
-    "source": "https://commons.wikimedia.org/wiki/File:Wedding_cake_with_pillar_supports%2C_2009.jpg",
-    "license": "CC BY 2.0",
-    "url": "https://creativecommons.org/licenses/by/2.0"
-  },
-  {
-    "id": "p081",
-    "pack": "Everyday",
-    "format": "What happens next?",
-    "question": "The magician snaps his fingers. What appears on the table?",
-    "subject": "Magic (illusion)",
-    "author": "Hieronymus Bosch and workshop / Workshop of Hieronymus Bosch / After Hieronymus Bosch",
-    "source": "https://commons.wikimedia.org/wiki/File:Hieronymus_Bosch_051.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:Hieronymus_Bosch_051.jpg"
-  },
-  {
-    "id": "p082",
-    "pack": "Everyday",
+    "id": "p194",
+    "pack": "Recent Events",
     "format": "Zoom out",
-    "question": "Zoom out. What are these people really chasing downhill?",
-    "subject": "Cooper's Hill Cheese-Rolling and Wake",
-    "author": "michael warren from Bristol, UK",
-    "source": "https://commons.wikimedia.org/wiki/File:Cheese_Rolling_2006_-_Dionne_Carter_leading_the_Ladies_downhill_race.jpg",
-    "license": "CC BY 2.0",
-    "url": "https://creativecommons.org/licenses/by/2.0"
+    "subject": "Orion splashdown",
+    "question": "Zoom out. Who beat the recovery crew to the Moon capsule?",
+    "source": "https://www.nasa.gov/mission/artemis-ii/"
   },
   {
-    "id": "p083",
-    "pack": "Everyday",
+    "id": "p195",
+    "pack": "Recent Events",
     "format": "Replace it",
-    "question": "Replace both pillows with the least intimidating weapons imaginable.",
-    "subject": "Pillow fight",
-    "author": "BeenAroundAWhile at English Wikipedia",
-    "source": "https://commons.wikimedia.org/wiki/File:Pillow_fight_at_English_country_fair%2C_1971.jpg",
-    "license": "CC BY-SA 3.0",
-    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    "subject": "Zero-gravity mascot",
+    "question": "Swap the floating plush mascot for something much harder to catch in zero gravity.",
+    "source": "https://www.nasa.gov/mission/artemis-ii/"
   },
   {
-    "id": "p084",
-    "pack": "Everyday",
+    "id": "p196",
+    "pack": "Recent Events",
     "format": "What happens next?",
-    "question": "The racers reach a surprise obstacle. How do they cross it?",
-    "subject": "Wife-carrying",
-    "author": "Msvctv",
-    "source": "https://commons.wikimedia.org/wiki/File:WCwiki1.jpg",
-    "license": "CC BY-SA 4.0",
-    "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    "subject": "World Cup trophy lift",
+    "question": "The captain lifts the World Cup. What falls out of the trophy?",
+    "source": "https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/articles/spain-argentina-final-report-highlights"
   },
   {
-    "id": "p085",
-    "pack": "Everyday",
+    "id": "p197",
+    "pack": "Recent Events",
     "format": "Zoom out",
-    "question": "Zoom out to reveal what all these photographers are desperate to capture.",
-    "subject": "Paparazzi",
-    "author": "Federico Fellini",
-    "source": "https://commons.wikimedia.org/wiki/File:Paparazzi_La_Dolce_Vita.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:Paparazzi_La_Dolce_Vita.jpg"
+    "subject": "World Cup video review",
+    "question": "Zoom out. What’s happening behind the referee while he watches the replay?",
+    "source": "https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/articles/spain-argentina-final-report-highlights"
   },
   {
-    "id": "p086",
-    "pack": "Everyday",
-    "format": "What happens next?",
-    "question": "The cord springs back. Where does the jumper land?",
-    "subject": "Bungee jumping",
-    "author": "Spy007au at English Wikipedia",
-    "source": "https://commons.wikimedia.org/wiki/File:Bill%27s_Bungy_Jump.jpg",
-    "license": "CC BY-SA 3.0",
-    "url": "https://creativecommons.org/licenses/by-sa/3.0"
-  },
-  {
-    "id": "p087",
-    "pack": "Everyday",
-    "format": "Replace it",
-    "question": "After the viral ski dog at the 2026 Winter Games, replace the curling stones with pets.",
-    "subject": "Curling",
-    "author": "Glenlarson",
-    "source": "https://commons.wikimedia.org/wiki/File:Curling%2C_overall_view_of_the_Tim_Hortons_Brier_venue_-_Edmonton%2C_Canada.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:Curling%2C_overall_view_of_the_Tim_Hortons_Brier_venue_-_Edmonton%2C_Canada.jpg"
-  },
-  {
-    "id": "p088",
-    "pack": "Everyday",
-    "format": "What happens next?",
-    "question": "World Cup penalty. A surprise substitute flies in to save it. Who?",
-    "subject": "Penalty kick (association football)",
-    "author": "IQRemix from Canada",
-    "source": "https://commons.wikimedia.org/wiki/File:FIFA_Women%27s_World_Cup_Canada_2015_-_Edmonton_%2818821505113%29.jpg",
-    "license": "CC BY-SA 2.0",
-    "url": "https://creativecommons.org/licenses/by-sa/2.0"
-  },
-  {
-    "id": "p089",
-    "pack": "Everyday",
-    "format": "What happens next?",
-    "question": "The wrestlers call a truce. What do they do instead?",
-    "subject": "Sumo",
-    "author": "Eckhard Pecher User:Arcimboldo",
-    "source": "https://commons.wikimedia.org/wiki/File:Asashoryu_fight_Jan08.JPG",
-    "license": "CC BY 3.0",
-    "url": "https://creativecommons.org/licenses/by/3.0"
-  },
-  {
-    "id": "p090",
-    "pack": "Everyday",
-    "format": "Zoom out",
-    "question": "Zoom out. Where is this skateboarder about to land?",
-    "subject": "Skateboarding",
-    "author": "Vlwisconsin (talk)",
-    "source": "https://commons.wikimedia.org/wiki/File:BackSmithGrind.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:BackSmithGrind.jpg"
-  },
-  {
-    "id": "p091",
-    "pack": "Everyday",
-    "format": "Zoom out",
-    "question": "Zoom out. Who else is riding this wave?",
-    "subject": "Surfing",
-    "author": "Shalom Jacobovitz",
-    "source": "https://commons.wikimedia.org/wiki/File:Mavericks_Surf_Contest_2010b.jpg",
-    "license": "CC BY-SA 3.0",
-    "url": "https://creativecommons.org/licenses/by-sa/3.0"
-  },
-  {
-    "id": "p092",
-    "pack": "Everyday",
-    "format": "What happens next?",
-    "question": "The lights go out. What unexpected vehicle takes the lead?",
-    "subject": "Formula One",
-    "author": "Morio",
-    "source": "https://commons.wikimedia.org/wiki/File:2010_Malaysian_GP_opening_lap.jpg",
-    "license": "CC BY-SA 3.0",
-    "url": "https://creativecommons.org/licenses/by-sa/3.0/"
-  },
-  {
-    "id": "p093",
-    "pack": "Landmarks",
-    "format": "Zoom out",
-    "question": "Zoom out. What’s making the Mona Lisa smile?",
-    "subject": "Mona Lisa",
-    "author": "Leonardo da Vinci",
-    "source": "https://commons.wikimedia.org/wiki/File:Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg"
-  },
-  {
-    "id": "p094",
-    "pack": "Landmarks",
+    "id": "p198",
+    "pack": "Recent Events",
     "format": "Fill the blank",
-    "question": "A fifth head appears on Mount Rushmore. It belongs to ___.",
-    "subject": "Mount Rushmore",
-    "author": "Thomas Wolf, www.foto-tw.de",
-    "source": "https://commons.wikimedia.org/wiki/File:Mount_Rushmore_detail_view_%28100MP%29.jpg",
-    "license": "CC BY-SA 3.0",
-    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    "subject": "World Cup save",
+    "question": "The keeper tips the ball over the bar. It lands in a fan’s oversized ___.",
+    "source": "https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/articles/spain-argentina-final-report-highlights"
   },
   {
-    "id": "p095",
-    "pack": "Landmarks",
-    "format": "Replace it",
-    "question": "Replace the torch with a gift from a different country.",
-    "subject": "Statue of Liberty",
-    "author": "AskALotl",
-    "source": "https://commons.wikimedia.org/wiki/File:Front_view_of_Statue_of_Liberty_%28cropped%29.jpg",
-    "license": "CC0",
-    "url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
-  },
-  {
-    "id": "p096",
-    "pack": "Landmarks",
+    "id": "p199",
+    "pack": "Recent Events",
     "format": "Zoom out",
-    "question": "Zoom out. Who’s using the Eiffel Tower as a toothpick?",
-    "subject": "Eiffel Tower",
-    "author": "Benh LIEU SONG",
-    "source": "https://commons.wikimedia.org/wiki/File:Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg"
+    "subject": "Met Gala arrivals",
+    "question": "Zoom out. What walked up the Met steps and made the photographers forget the celebrities?",
+    "source": "https://apnews.com/article/74d11bf2c7e1c3afa0590c8ed8b90573"
   },
   {
-    "id": "p097",
-    "pack": "Landmarks",
+    "id": "p200",
+    "pack": "Recent Events",
     "format": "Zoom out",
-    "question": "Zoom out. What puzzle is the Thinker trying to solve?",
-    "subject": "The Thinker",
-    "author": "Kaisching",
-    "source": "https://commons.wikimedia.org/wiki/File:Le_Penseur_by_Rodin_%28Kunsthalle_Bielefeld%29_2014-04-10.JPG",
-    "license": "Public domain",
-    "url": "https://commons.wikimedia.org/wiki/File:Le_Penseur_by_Rodin_%28Kunsthalle_Bielefeld%29_2014-04-10.JPG"
-  },
-  {
-    "id": "p098",
-    "pack": "Landmarks",
-    "format": "Zoom out",
-    "question": "Zoom out. What giant creature is using the opera house as a shell?",
-    "subject": "Sydney Opera House",
-    "author": "Mfield, Matthew Field, http://www.photography.mattfield.com",
-    "source": "https://commons.wikimedia.org/wiki/File:Sydney_opera_house_side_view.jpg",
-    "license": "CC BY-SA 3.0",
-    "url": "https://creativecommons.org/licenses/by-sa/3.0"
-  },
-  {
-    "id": "p099",
-    "pack": "Landmarks",
-    "format": "Zoom out",
-    "question": "Zoom out to show what’s taking a shower under the falls.",
-    "subject": "Niagara Falls",
-    "author": "Saffron Blaze",
-    "source": "https://commons.wikimedia.org/wiki/File:3Falls_Niagara.jpg",
-    "license": "CC BY-SA 3.0",
-    "url": "https://creativecommons.org/licenses/by-sa/3.0"
-  },
-  {
-    "id": "p100",
-    "pack": "Landmarks",
-    "format": "Replace it",
-    "question": "Give the Sphinx a new nose borrowed from an animal.",
-    "subject": "Great Sphinx of Giza",
-    "author": "Hesham Ebaid",
-    "source": "https://commons.wikimedia.org/wiki/File:Sphinx_with_the_third_pyramid.jpg",
-    "license": "CC0",
-    "url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    "subject": "Earthset from Artemis II",
+    "question": "Zoom out from Earth disappearing behind the Moon. Who else brought a camera?",
+    "source": "https://www.nasa.gov/mission/artemis-ii/"
   }
 ]

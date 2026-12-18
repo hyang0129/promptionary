@@ -122,7 +122,7 @@ test -z "${"$"}RUNNER_SECRET"
 test -z "${"$"}OPENAI_API_KEY"
 test "$3" = "--image"
 test -f "$4"
-test "$(basename "$4")" = "p001.jpg"
+test "$(basename "$4")" = "p101.jpg"
 cat >/dev/null
 id=11111111-1111-1111-1111-111111111111
 dir="$CODEX_HOME/generated_images/$id"
@@ -133,7 +133,7 @@ echo '{"type":"thread.started","thread_id":"11111111-1111-1111-1111-111111111111
     { mode: 0o700 },
   );
   const result = await generate(
-    { deadline: Date.now() + 10000, photo: "p001" },
+    { deadline: Date.now() + 10000, photo: "p101" },
     { home, binary },
   );
   assert.ok(result.startsWith("/9j/"));
@@ -396,19 +396,40 @@ test("picture pools, mixed hands, reference delivery and runner agreement", asyn
     with: { type: "json" },
   });
   assert.equal(photos.length, 100);
-  for (const field of ["id", "question", "source"])
+  for (const field of ["id", "question", "subject"])
     assert.equal(new Set(photos.map((x) => x[field])).size, 100);
+  const unique = new Set();
+  // A host can pick any one pack and one format for a complete game.
+  const formats = new Set(photos.map((p) => p.format));
+  assert.equal(formats.size, 4);
+  for (const pack of new Set(photos.map((p) => p.pack)))
+    for (const format of formats)
+      assert.ok(
+        photos.filter((p) => p.pack === pack && p.format === format).length >=
+          5,
+        pack + " " + format,
+      );
+
+  assert.deepEqual(
+    new Set(photos.map((p) => p.pack)),
+    new Set(["Famous People", "Recent Events", "Memes"]),
+  );
   for (const p of photos) {
-    assert.ok(
-      p.author && p.subject && p.license && p.url.startsWith("https://"),
+    assert.ok(p.subject && p.format);
+    assert.equal(
+      !!p.source?.startsWith("https://"),
+      p.pack === "Recent Events",
     );
     const response = await fetch(url + "api/guest/photo/" + p.id + ".jpg");
     assert.equal(response.headers.get("content-type"), "image/jpeg");
-    const meta = await sharp(
-      Buffer.from(await response.arrayBuffer()),
-    ).metadata();
-    assert.ok(meta.width >= 100 && meta.height >= 90);
+    const image = Buffer.from(await response.arrayBuffer());
+    const meta = await sharp(image).metadata();
+    unique.add(
+      Buffer.from(await crypto.subtle.digest("SHA-256", image)).toString("hex"),
+    );
+    assert.ok(meta.width >= 300 && meta.height === meta.width);
   }
+  assert.equal(unique.size, 100);
   assert.equal(
     await call("create", { mode: "pictures", name: "A", packs: [] }),
     400,
@@ -421,7 +442,7 @@ test("picture pools, mixed hands, reference delivery and runner agreement", asyn
       mode,
       name: "A",
       auto: true,
-      packs: ["Celebrity"],
+      packs: ["Famous People"],
       layout: "gallery",
     });
     const players = [host];
@@ -436,7 +457,7 @@ test("picture pools, mixed hands, reference delivery and runner agreement", asyn
         const s = states[0];
         assert.equal(s.mode, mode);
         if (s.photo) {
-          assert.equal(s.photo.pack, "Celebrity");
+          assert.equal(s.photo.pack, "Famous People");
           assert.equal(s.question, s.photo.question);
           assert.ok(!ids.has(s.photo.id));
           ids.add(s.photo.id);

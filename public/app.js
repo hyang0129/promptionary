@@ -63,7 +63,7 @@ function countCards() {
   const need = { text: 0, mixed: 2, pictures: 5 }[data.get("mode")];
   count.hidden = !need;
   count.textContent =
-    n + " photos available" + (n < need ? " · Select at least " + need : "");
+    n + " pictures available" + (n < need ? " · Select at least " + need : "");
   $("form .primary").disabled = n < need;
 }
 function filters() {
@@ -71,7 +71,7 @@ function filters() {
   $("#filters").innerHTML = ["packs", "formats"]
     .map(
       (key) =>
-        `<fieldset class="layouts"><legend>Photo ${key}</legend>${options[key].map((x) => `<label class="check"><input name="${key}" type="checkbox" value="${esc(x)}" checked>${esc(x)}</label>`).join("")}</fieldset>`,
+        `<fieldset class="layouts"><legend>Picture ${key}</legend>${options[key].map((x) => `<label class="check"><input name="${key}" type="checkbox" value="${esc(x)}" checked>${esc(x)}</label>`).join("")}</fieldset>`,
     )
     .join("");
   $("#filters").onchange = countCards;
@@ -91,7 +91,7 @@ function home(host = false) {
  <label class="check"><input type="radio" name="layout" value="classic" checked>Classic · Scroll through pictures</label>
  <label class="check"><input type="radio" name="layout" value="gallery">Gallery · Compare, then tap to vote</label>
  </fieldset>
- <label>Questions<select name="mode"><option value="text">Classic · 5 text</option><option value="mixed">Mixed · 3 text + 2 photos</option><option value="pictures">Picture Party · 5 photos</option></select></label>
+ <label>Questions<select name="mode"><option value="text">Classic · 5 text</option><option value="mixed">Mixed · 3 text + 2 pictures</option><option value="pictures">Picture Party · 5 pictures</option></select></label>
  <details id="custom" hidden><summary>Choose packs and formats</summary><div id="filters"></div></details><small id="count" role="status" hidden></small>
  <p>5 questions · 3–8 players</p><div id="auto" ${online ? "" : "hidden"}><label class="check"><input type="checkbox" name="auto" ${online ? "checked" : ""}>Generate automatically with Codex</label><small>Untick to have everyone make their own image and upload it.</small></div>`
      : `<label>Room code<input name="code" autocomplete="off" required minlength="5" maxlength="5" placeholder="ABCDE" value="${esc(code)}"></label>`
@@ -254,8 +254,8 @@ function reference(s) {
   if (!p) return "";
   const img = `<img src="${photoURL(p)}" alt="${esc(p.subject)}">`;
   if (s.display)
-    return `<div class="tv-photo">${img}<small>${esc(p.format)} · Fictional answers</small></div>`;
-  return `<button type="button" class="reference" aria-label="Enlarge reference photo and view credits">${img}<span>${esc(p.format)}<small>Fictional round · Photo & credits</small></span></button>`;
+    return `<div class="tv-photo">${img}<small>${esc(p.format)} · ${p.source ? "2026 · " + esc(p.subject) : "Fictional answers"}</small></div>`;
+  return `<button type="button" class="reference" aria-label="Enlarge the illustrated setup">${img}<span>${esc(p.format)}<small>${p.source ? "2026 · " + esc(p.subject) : esc(p.pack) + " · Tap to enlarge"}</small></span></button>`;
 }
 function bindReference(s) {
   const button = $(".reference");
@@ -265,16 +265,16 @@ function bindReference(s) {
     const dialog = $("#source");
     dialog.innerHTML = `<form method="dialog"><button class="quiet">Close ✕</button></form><img src="${photoURL(p)}" alt="${esc(p.subject)}">
  <h3>${esc(s.question)}</h3>
- <p>Answers are fictional parodies.</p>
- <small><a target="_blank" rel="noreferrer" href="${esc(p.source)}">Original photo</a> · ${esc(p.author)} · <a target="_blank" rel="noreferrer" href="${esc(p.url)}">${esc(p.license)}</a> · Resized JPEG</small>
- <a download="${p.id}.jpg" href="${photoURL(p)}">Save reference photo</a>`;
+ <p>AI illustration · Fictional parody</p>
+ ${p.source ? `<small><a target="_blank" rel="noreferrer" href="${esc(p.source)}">2026 · ${esc(p.subject)} · Event background ↗</a></small>` : ""}
+ <a download="${p.id}.jpg" href="${photoURL(p)}">Save illustration</a>`;
     dialog.showModal();
   };
 }
 function rulesCard(s) {
   return `<div class="card instructions"><h2>How to play</h2>
     <ol><li>${s.auto ? "Write a prompt for each of 5 questions. You get 60 seconds each. AI draws your answers." : "For each of 5 questions, write a prompt and upload your AI picture within 3 minutes."}</li>
-    ${s.mode !== "text" ? "<li>Use the reference photo to invent a fictional scene. Tap the photo for credits or to save it.</li>" : ""}
+    ${s.mode !== "text" ? "<li>Use the picture to set up your joke. Tap it to enlarge or save it.</li>" : ""}
     <li>Vote for the funniest picture that isn’t yours. Each vote you earn is worth 100 points.</li>
     <li>We’ll reveal the names and prompts after each vote. Highest score wins!</li></ol>
     ${startControls(s, "Start question 1")}</div>`;
@@ -521,14 +521,14 @@ function render(s) {
     else if (!s.auto)
       $("#copyPrompt").insertAdjacentHTML(
         "beforebegin",
-        `<small>Save the photo above and attach it with your copied prompt.</small>`,
+        `<small>Save the picture above and attach it with your copied prompt.</small>`,
       );
     if (!s.auto) {
       $("#copyPrompt").onclick = async () => {
         try {
           await navigator.clipboard.writeText(
             (s.photo
-              ? "Use the attached reference for a fictional parody. " +
+              ? "Continue the attached illustration as a fictional parody, matching its characters and style. " +
                 s.photo.format +
                 ": " +
                 s.question +
