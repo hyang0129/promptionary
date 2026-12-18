@@ -3,16 +3,19 @@ import assert from "node:assert/strict";
 import { Miniflare } from "miniflare";
 import { options } from "../dev.js";
 import { generate, runOne, client } from "../runner.js";
-import { cards } from "../cards.js";
+import { cards, partyCards } from "../cards.js";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 
-test("100 unique cards", () => {
+test("two distinct decks of 100 short questions, one blank per Party Blanks card", () => {
   assert.equal(cards.length, 100);
-  assert.equal(new Set(cards.map((q) => q.trim().toLowerCase())).size, 100);
-  assert.ok(cards.every((q) => q.length <= 140));
+  assert.equal(partyCards.length, 100);
+  const all = [...cards, ...partyCards];
+  assert.equal(new Set(all.map((q) => q.trim().toLowerCase())).size, 200);
+  assert.ok(all.every((q) => q.length <= 140));
+  for (const q of partyCards) assert.match(q, /^[^_]*___[^_]*$/);
 });
 
 test("5-question game: prompts generate in order, vote question by question, thin questions skipped, rematch", async (t) => {
@@ -40,6 +43,7 @@ test("5-question game: prompts generate in order, vote question by question, thi
     let s = await call("start", { ...host, question: "injected" });
     assert.equal(s.phase, "write");
     assert.equal(s.layout, "classic");
+    assert.equal(s.textDeck, "original");
     const questions = [];
     // round-robin, as a real room fills in
     for (let step = 0; step < 5; step++)
@@ -378,7 +382,7 @@ test("display room: the host plays on a phone, the TV can only watch", async (t)
   assert.equal((await post("guest/state", players[1])).layout, "gallery");
 });
 
-test("picture pools, mixed hands, reference delivery and runner agreement", async (t) => {
+test("host deck choices, mixed hands, rematches and runner agreement", async (t) => {
   const mf = new Miniflare(options);
   t.after(() => mf.dispose());
   const url = String(await mf.ready);
@@ -434,12 +438,16 @@ test("picture pools, mixed hands, reference delivery and runner agreement", asyn
     await call("create", { mode: "pictures", name: "A", packs: [] }),
     400,
   );
-  for (const [mode, n] of [
-    ["mixed", 2],
-    ["pictures", 5],
+  for (const [mode, requested, expected, n] of [
+    ["text", "party", "party", 0],
+    ["mixed", "party", "party", 2],
+    ["mixed", "original", "original", 2],
+    ["pictures", "party", "original", 5],
+    ["text", "unknown", "original", 0],
   ]) {
     const host = await call("create", {
       mode,
+      textDeck: requested,
       name: "A",
       auto: true,
       packs: ["Famous People"],
@@ -448,22 +456,25 @@ test("picture pools, mixed hands, reference delivery and runner agreement", asyn
     const players = [host];
     for (const name of ["B", "C"])
       players.push(await call("join", { code: host.code, name }));
-    const ids = new Set();
+    const deck = expected === "party" ? partyCards : cards;
+    const asked = new Set();
     for (let game = 0; game < 2; game++) {
-      await call("start", host);
+      await call("start", { ...host, textDeck: "original" });
       let seen = 0;
       for (let step = 0; step < 5; step++) {
         const states = await Promise.all(players.map((p) => call("state", p)));
         const s = states[0];
         assert.equal(s.mode, mode);
+        assert.ok(!asked.has(s.question));
+        asked.add(s.question);
         if (s.photo) {
           assert.equal(s.photo.pack, "Famous People");
           assert.equal(s.question, s.photo.question);
-          assert.ok(!ids.has(s.photo.id));
-          ids.add(s.photo.id);
           seen++;
-        } else assert.ok(cards.includes(s.question));
+        } else assert.ok(deck.includes(s.question));
         for (const [i, p] of players.entries()) {
+          assert.equal(states[i].textDeck, expected);
+          assert.equal(states[i].question, s.question);
           assert.deepEqual(states[i].photo, s.photo);
           await call("submit", { ...p, step, prompt: "comic", photo: "p999" });
           const claim = await vm("claim");

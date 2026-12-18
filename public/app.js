@@ -91,7 +91,8 @@ function home(host = false) {
  <label class="check"><input type="radio" name="layout" value="classic" checked>Classic · Scroll through pictures</label>
  <label class="check"><input type="radio" name="layout" value="gallery">Gallery · Compare, then tap to vote</label>
  </fieldset>
- <label>Questions<select name="mode"><option value="text">Classic · 5 text</option><option value="mixed">Mixed · 3 text + 2 pictures</option><option value="pictures">Picture Party · 5 pictures</option></select></label>
+ <label>Questions<select name="mode"><option value="text">Text · 5 questions</option><option value="mixed">Mixed · 3 text + 2 pictures</option><option value="pictures">Picture Party · 5 pictures</option></select></label>
+ <label>Text deck · 100 cards each<select name="textDeck"><option value="original">Original</option><option value="party">Party Blanks · CAH-inspired</option></select></label>
  <details id="custom" hidden><summary>Choose packs and formats</summary><div id="filters"></div></details><small id="count" role="status" hidden></small>
  <p>5 questions · 3–8 players</p><div id="auto" ${online ? "" : "hidden"}><label class="check"><input type="checkbox" name="auto" ${online ? "checked" : ""}>Generate automatically with Codex</label><small>Untick to have everyone make their own image and upload it.</small></div>`
      : `<label>Room code<input name="code" autocomplete="off" required minlength="5" maxlength="5" placeholder="ABCDE" value="${esc(code)}"></label>`
@@ -104,7 +105,9 @@ function home(host = false) {
   if (host) {
     filters();
     const mode = $("[name=mode]");
+    const deck = $("[name=textDeck]");
     mode.onchange = () => {
+      deck.disabled = deck.parentElement.hidden = mode.value === "pictures";
       $("#custom").hidden = mode.value === "text";
       countCards();
     };
@@ -243,11 +246,11 @@ async function copyLink(link, label) {
     prompt(label, link);
   }
 }
-const modes = {
-  text: "Classic questions",
-  mixed: "Mixed",
-  pictures: "Picture Party",
-};
+function questionLabel(s) {
+  if (s.mode === "pictures") return "Picture Party";
+  const deck = s.textDeck === "party" ? "Party Blanks" : "Original";
+  return s.mode === "mixed" ? "Mixed · " + deck : deck;
+}
 const photoURL = (p) => "/api/guest/photo/" + p.id + ".jpg";
 function reference(s) {
   const p = s.photo;
@@ -274,6 +277,7 @@ function bindReference(s) {
 function rulesCard(s) {
   return `<div class="card instructions"><h2>How to play</h2>
     <ol><li>${s.auto ? "Write a prompt for each of 5 questions. You get 60 seconds each. AI draws your answers." : "For each of 5 questions, write a prompt and upload your AI picture within 3 minutes."}</li>
+    ${s.textDeck === "party" ? "<li>For each text card, fill the blank with a joke you can show in one picture.</li>" : ""}
     ${s.mode !== "text" ? "<li>Use the picture to set up your joke. Tap it to enlarge or save it.</li>" : ""}
     <li>Vote for the funniest picture that isn’t yours. Each vote you earn is worth 100 points.</li>
     <li>We’ll reveal the names and prompts after each vote. Highest score wins!</li></ol>
@@ -290,7 +294,7 @@ function displayLobby(s) {
   return `<div class="tv-lobby">
     <div class="card ticket"><h2>${waiting ? "Host, scan first" : "Scan to join"}</h2>
     <div class="qr">${qr(link)}</div><div class="code">${s.code}</div></div>
-    <section><h1>Promptionary</h1>
+    <section><h1>Promptionary</h1><small>${questionLabel(s)}</small>
     ${
       waiting
         ? `<h2>Grab your phone!</h2><p>Scan the code and sign in with the same Google account you used here.</p><p>Once you join, the QR code switches to a guest invite.</p>`
@@ -496,7 +500,7 @@ function render(s) {
     const invite = inviteLink(s);
     main.innerHTML =
       title +
-      `<div class="card"><small>ROOM CODE</small><div class="code">${s.code}</div><div class="qr" aria-label="QR code: scan to join">${qr(invite)}</div><small>Scan to join</small><div class="links"><button id="copy" class="quiet">Copy invite link</button>${s.displayToken ? '<button id="tv-link" class="quiet">Copy TV link</button>' : ""}</div><div id="roster" class="roster"></div><small>${s.auto ? "AI draws · 60s per prompt" : "Upload images · 3 min per prompt"} · ${modes[s.mode]} · ${s.layout === "gallery" ? "Gallery" : "Classic"}</small>${startControls(s, "Start game")}</div>`;
+      `<div class="card"><small>ROOM CODE</small><div class="code">${s.code}</div><div class="qr" aria-label="QR code: scan to join">${qr(invite)}</div><small>Scan to join</small><div class="links"><button id="copy" class="quiet">Copy invite link</button>${s.displayToken ? '<button id="tv-link" class="quiet">Copy TV link</button>' : ""}</div><div id="roster" class="roster"></div><small>${s.auto ? "AI draws · 60s per prompt" : "Upload images · 3 min per prompt"} · ${questionLabel(s)} · ${s.layout === "gallery" ? "Gallery" : "Classic"}</small>${startControls(s, "Start game")}</div>`;
     $("#copy").onclick = () => copyLink(invite, "Invite link");
     if ($("#tv-link"))
       $("#tv-link").onclick = () =>
@@ -513,7 +517,8 @@ function render(s) {
   } else if (s.phase === "write" && s.step >= s.total) {
     main.innerHTML = `<div class="card"><h2>All ${s.total} prompts in!</h2><p>Voting starts when everyone finishes.</p><div class="roster" id="roster"></div><small id="progress"></small></div>`;
   } else if (s.phase === "write") {
-    main.innerHTML = `<div class="card">${question}<form id="entry"><label>Your image prompt<textarea rows="3" required maxlength="240" placeholder="${s.photo ? "Describe your fictional answer…" : "A honeymoon suite inside a car wash…"}" name="prompt"></textarea></label>
+    const blank = !s.photo && s.textDeck === "party";
+    main.innerHTML = `<div class="card">${question}<form id="entry"><label>Your image prompt<textarea rows="3" required maxlength="240" placeholder="${s.photo ? "Describe your fictional answer…" : blank ? "What goes in the blank?" : "A honeymoon suite inside a car wash…"}" name="prompt"></textarea></label>
  ${s.auto ? "<small>One shot. It sends itself when time runs out.</small>" : '<button type="button" class="quiet" id="copyPrompt">Copy prompt</button><label>Generate in your AI app, then add the image<input required type="file" accept="image/jpeg,image/png,image/webp" name="file"></label><img id="preview" hidden alt="Your entry">'}
  <button class="primary">${s.step + 1 < s.total ? "Send, next question →" : "Send last prompt"}</button></form>
  <div class="roster" id="roster"></div><small id="progress"></small></div>`;
@@ -533,7 +538,11 @@ function render(s) {
                 ": " +
                 s.question +
                 "\n"
-              : "") + $("textarea").value,
+              : blank
+                ? "Illustrate this scene without text. " +
+                  s.question +
+                  "\nFill the blank with "
+                : "") + $("textarea").value,
           );
           toast("Prompt copied");
         } catch {

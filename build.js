@@ -47,7 +47,7 @@ export const script = read("worker.js")
       ";",
   )
   .replace(/import .* from ['"]\.\/cards.js['"];?/, () =>
-    read("cards.js").replace("export const", "const"),
+    read("cards.js").replaceAll("export const", "const"),
   )
   .replace(
     /import .* from ['"]\.\/page.js['"];?/,

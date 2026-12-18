@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { photos, assets } from "./photos.js";
-import { cards } from "./cards.js";
+import { cards, partyCards } from "./cards.js";
 import { home } from "./page.js";
 
 const json = (data) =>
@@ -32,6 +32,7 @@ const pictureOptions = {
 };
 function deal(r) {
   const count = r.mode === "pictures" ? QUESTIONS : r.mode === "mixed" ? 2 : 0;
+  const textPool = r.textDeck === "party" ? partyCards : cards;
   const pool = photos.filter(
     (p) => r.packs?.includes(p.pack) && r.formats?.includes(p.format),
   );
@@ -41,7 +42,7 @@ function deal(r) {
     const key = picture ? "photoDeck" : "deck";
     if (!r[key]?.length) {
       // At a deck boundary, put cards already dealt this round at the bottom.
-      const fresh = shuffle(picture ? pool.map((p) => p.id) : [...cards]);
+      const fresh = shuffle(picture ? pool.map((p) => p.id) : [...textPool]);
       r[key] = [
         ...fresh.filter((x) => hand.includes(x)),
         ...fresh.filter((x) => !hand.includes(x)),
@@ -385,6 +386,8 @@ export class Party extends DurableObject {
         layout: b.layout === "gallery" ? "gallery" : "classic",
         expires: now + ttl,
         mode,
+        textDeck:
+          mode !== "pictures" && b.textDeck === "party" ? "party" : "original",
         packs,
         formats,
         deck: [],
@@ -534,6 +537,7 @@ export class Party extends DurableObject {
     const photo = lookup(key);
     return json({
       mode: r.mode ?? "text",
+      textDeck: r.textDeck ?? "original",
       photo,
       code: r.code,
       host,
