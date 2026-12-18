@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
+import { once } from "node:events";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import http from "node:http";
 import { join } from "node:path";
 import { Miniflare } from "miniflare";
 import sharp from "sharp";
@@ -263,6 +265,37 @@ test("deadlines discard expired codes and jobs even before the next browser poll
   assert.equal((await post("state", host)).generator, "connected");
 });
 
+test(
+  "the helper uses the Cloud HTTPS proxy for pairing",
+  {
+    skip: !http.setGlobalProxyFromEnv,
+  },
+  async (t) => {
+    // Refuse the tunnel before TLS so no pairing data leaves the helper.
+    const proxy = http.createServer();
+    t.after(() => proxy.close());
+    let target;
+    proxy.on("connect", (req, socket) => {
+      target = req.url;
+      socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
+    });
+    proxy.listen(0, "127.0.0.1");
+    await once(proxy, "listening");
+    const env = {
+      HTTPS_PROXY: "http://127.0.0.1:" + proxy.address().port,
+    };
+    const child = execFile(
+      process.execPath,
+      ["generator.mjs", "pair", "https://game.invalid"],
+      { env, timeout: 5000 },
+    );
+    child.stdin.end("ABCDE-0123456789abcdef0123");
+    const [status] = await once(child, "exit");
+    assert.equal(status, 1);
+    assert.equal(target, "game.invalid:443");
+  },
+);
+
 test("the served helper pairs, waits, converts a PNG, delivers it, and stops on disconnect", async (t) => {
   const { url, host, post, guest, seats, code, draw } = await room(t);
   const dir = await mkdtemp(join(process.cwd(), "dist", "helper-"));
@@ -291,6 +324,10 @@ test("the served helper pairs, waits, converts a PNG, delivers it, and stops on 
   await draw(seat, "a tiny snail");
   const job = await run(["wait"]);
   assert.equal(job.prompt, "a tiny snail");
+  // Simulate losing stdout when wait exits immediately in a Cloud shell.
+  const recovered = await run(["wait"]);
+  assert.equal(recovered.id, job.id);
+  assert.equal(recovered.prompt, job.prompt);
   await sharp({
     create: { width: 1600, height: 1200, channels: 3, background: "orange" },
   })
@@ -300,8 +337,13 @@ test("the served helper pairs, waits, converts a PNG, delivers it, and stops on 
     ok: true,
     done: false,
   });
+  await draw(seat, "a tiny snail again");
+  const next = await run(["wait"]);
+  assert.notEqual(next.id, job.id);
+  assert.equal(next.prompt, "a tiny snail again");
+  await run(["send", next.id, "example.png"]);
   for (const p of seats) {
-    for (let step = p === seat ? 1 : 0; step < 5; step++)
+    for (let step = p === seat ? 2 : 0; step < 5; step++)
       await guest("upload", { ...p, step, image, prompt: "manual" });
   }
   const s = await guest("state", seat);

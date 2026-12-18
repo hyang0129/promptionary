@@ -22,7 +22,7 @@ One Cloud task draws your five answers. You write prompts and vote in the game. 
 4. Write your prompt and tap **Draw & submit** early enough for generation to finish. The next question appears when the picture arrives. **Upload myself** disconnects the task and keeps your prompt. If the task stops, reconnect or upload manually before time runs out.
 5. Pair again on the rules screen for a rematch. The previous task loses access at the end of your writing phase.
 
-This is experimental. Use a Cloud environment with [built-in image generation](https://learn.chatgpt.com/docs/image-generation), Node 20.9 or newer, npm access and HTTPS access to the game host. Generation uses your account's allowance. If Codex needs approval or pauses, check the Cloud task. No API key, shared runner credentials or MCP installation is required.
+This is experimental. Use a Cloud environment with [built-in image generation](https://learn.chatgpt.com/docs/image-generation), Node 24.14 or newer, curl, npm access and HTTPS access to the game host. Generation uses your account's allowance. If Codex needs approval or pauses, check the Cloud task. No API key, shared runner credentials or MCP installation is required.
 
 The copied task asks Codex to fetch [generator.mjs](generator.mjs) from the game's guest route, verify its SHA-256 and install Sharp in a fresh directory. The helper exchanges the code for a private, seat-specific credential stored in `.promptionary-session`. It polls for your submitted answer, then Codex draws and uses the helper to return a bounded JPEG. Your card, answer and generated image may remain in your own Cloud task after game cleanup. Use a fresh task without unrelated files or secrets.
 

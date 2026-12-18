@@ -2,8 +2,12 @@
 // from the lobby. Only "wait" prints game content. Never log the session key.
 import { readFile, writeFile, rm } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
+import http from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 import sharp from "sharp";
+
+// Codex Cloud routes outbound HTTPS through the environment proxy.
+http.setGlobalProxyFromEnv?.();
 
 const session = new URL(".promptionary-session", import.meta.url);
 const [action, arg, file] = process.argv.slice(2);
@@ -62,15 +66,19 @@ async function run() {
     const [, code, pin] = match;
     const { secret } = await post(origin, "pair", { code, pin });
     if (!secret) throw Error("Pairing failed.");
-    await writeFile(session, JSON.stringify({ origin, code, secret }), {
+    // A Cloud command can finish before the agent collects its output.
+    // Reuse this session's claim so a new wait recovers the outstanding job.
+    const claim = randomUUID();
+    await writeFile(session, JSON.stringify({ origin, code, secret, claim }), {
       mode: 0o600,
       flag: "wx",
     });
     return { paired: true };
   }
-  const { origin, code, secret } = JSON.parse(await readFile(session, "utf8"));
+  const { origin, code, secret, claim } = JSON.parse(
+    await readFile(session, "utf8"),
+  );
   if (action === "wait") {
-    const claim = randomUUID();
     for (;;) {
       const job = await post(origin, "task", { code, secret, claim });
       if (!job.idle) return job;
