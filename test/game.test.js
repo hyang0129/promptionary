@@ -150,7 +150,7 @@ echo '{"type":"thread.started","thread_id":"11111111-1111-1111-1111-111111111111
   assert.ok(Date.now() - start < 2000);
 });
 
-test("Google sign-in: only a valid Access token reaches the game", async (t) => {
+test("Google sign-in protects hosting while QR and room-code guests can play", async (t) => {
   const team = "team.cloudflareaccess.com",
     aud = "app-aud";
   const { publicKey, privateKey } = await crypto.subtle.generateKey(
@@ -228,7 +228,14 @@ test("Google sign-in: only a valid Access token reaches the game", async (t) => 
   assert.equal(await status(good, "vm/ping"), 403);
   await client(url, "local-runner")("ping");
 
-  // QR guests: no Google token, only the room's invite key
+  // Both guest paths ignore identity headers and grant only a player seat.
+  for (const path of ["play", "play/?room=ABCDE", "play?room=ABCDE&k=key"]) {
+    const page = await fetch(url + path);
+    assert.equal(page.status, 200);
+    assert.equal(page.url, url + path.replace("play/", "play"));
+    assert.match(page.headers.get("content-type"), /text\/html/);
+    await page.body.cancel();
+  }
   const post = async (path, body, jwt) => {
     const res = await fetch(url + "api/" + path, {
       method: "POST",
@@ -250,21 +257,36 @@ test("Google sign-in: only a valid Access token reaches the game", async (t) => 
   assert.match(invite, /^[0-9a-f]{32}$/);
   const join = (name, key) =>
     post("guest/join", { code: host.code, name, invite: key });
-  assert.equal(await join("B"), 403);
   assert.equal(await join("B", "0".repeat(32)), 403);
   const b = await join("B", invite);
   assert.equal(b.code, host.code);
+  const c = await post("guest/join", {
+    code: " " + host.code.toLowerCase() + " ",
+    name: "C",
+    host: true,
+  });
+  assert.equal(c.code, host.code);
+  assert.ok(c.token && c.token !== b.token && c.token !== host.token);
+  const manual = await post("guest/state", c);
+  assert.equal(manual.host, false);
+  assert.equal(manual.displayToken, undefined);
+  assert.equal(await post("guest/start", c), 403);
+  assert.equal(await post("guest/state", { code: host.code }), 401);
   const seen = await post("guest/state", b);
   assert.deepEqual(
     seen.players.map((p) => p.name),
-    ["A", "B"],
+    ["A", "B", "C"],
   );
   assert.equal(await post("guest/start", b), 403);
+  assert.equal((await post("start", host, good)).phase, "write");
+  assert.equal((await post("guest/state", c)).phase, "write");
+  assert.equal(await join("Too late"), 400);
 
   const screen = await post("create", { display: true }, good);
   const phone = { code: screen.code, name: "Host" };
   const other = await token({ email: "other@gmail.com" });
   assert.equal(await post("join", phone, other), 403);
+  assert.equal(await post("guest/join", phone), 403);
   assert.equal(await post("guest/join", phone, good), 403);
   const seat = await post("join", phone, good);
   assert.equal((await post("state", seat, good)).host, true);
@@ -277,6 +299,67 @@ test("Google sign-in: only a valid Access token reaches the game", async (t) => 
   });
   assert.equal((await post("guest/state", guest)).host, false);
   assert.equal(await post("guest/start", guest), 403);
+});
+
+test("guest joins count failures across rooms, isolate IPs and reset after a minute", async (t) => {
+  const mf = new Miniflare({
+    ...options,
+    script:
+      options.script +
+      `
+      const originalFetch = Party.prototype.fetch;
+      let now = Date.now();
+      Date.now = () => now;
+      Party.prototype.fetch = function(req) {
+        if (req.headers.has("test-next-minute")) now += 60000;
+        return originalFetch.call(this, req);
+      };
+    `,
+  });
+  t.after(() => mf.dispose());
+  const url = String(await mf.ready);
+  const post = (path, body, headers = {}) =>
+    fetch(url + "api/" + path, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "CF-Connecting-IP": "192.0.2.1",
+        ...headers,
+      },
+      body: JSON.stringify(body),
+    });
+  const host = await (await post("create", { name: "Host" })).json();
+  const { code } = host;
+  const { invite } = await (await post("state", host)).json();
+  const join = (data, headers) =>
+    post("guest/join", { code, name: "Guest", ...data }, headers);
+  const first = await (await join({ name: "First" })).json();
+  assert.ok(first.token);
+  assert.equal((await join({ code: code + "X" })).status, 400);
+  assert.equal((await join({ invite: "wrong" })).status, 403);
+  // I and O are never generated for rooms.
+  for (let i = 0; i < 17; i++)
+    assert.equal((await join({ code: i % 2 ? "IIIII" : "OOOOO" })).status, 404);
+  const limited = await join({});
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("Retry-After"), "60");
+  assert.equal((await join({ invite })).status, 429);
+  assert.equal((await post("guest/state", first)).status, 200);
+  assert.equal((await post("join", { code, name: "Signed in" })).status, 200);
+  assert.equal(
+    (await join({ name: "Other" }, { "CF-Connecting-IP": "192.0.2.2" })).status,
+    200,
+  );
+  assert.equal((await join({}, { "test-next-minute": "1" })).status, 200);
+  for (const name of ["Six", "Seven", "Eight"])
+    assert.equal((await join({ name })).status, 200);
+  assert.equal((await join({ name: "Ninth" })).status, 400);
+  for (const action of ["state", "pair", "task", "finish"]) {
+    const invalid = await post("guest/" + action, { code });
+    const absent = await post("guest/" + action, { code: "IIIII" });
+    assert.equal(invalid.status, absent.status);
+    assert.deepEqual(await invalid.json(), await absent.json());
+  }
 });
 
 test("display room: the host plays on a phone, the TV can only watch", async (t) => {

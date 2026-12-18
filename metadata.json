@@ -9,5 +9,5 @@
     }
   ],
   "keep_bindings": ["secret_text"],
-  "migrations": { "new_tag": "v1", "new_sqlite_classes": ["Party"] }
+  "exports": { "Party": { "type": "durable-object", "storage": "sqlite" } }
 }

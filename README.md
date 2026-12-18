@@ -1,12 +1,12 @@
 # Promptionary
 
-[Play in your browser](https://promptionary.hooong-yang.workers.dev) · 3–8 players · 5 questions a game · 2 decks of 100 text cards and 100 illustrated setups
+[Join as a guest](https://promptionary.hooong-yang.workers.dev/play) · [Host a game](https://promptionary.hooong-yang.workers.dev) · 3–8 players · 5 questions a game · 2 decks of 100 text cards and 100 illustrated setups
 
 Everyone sees the same question, like **What’s just outside the frame of this luxury rental listing?** You write an image prompt. The room votes on the anonymous pictures, then finds out who wrote what.
 
 ## Play
 
-1. Pick **Host game**. To play here, enter a nickname and create a room. For a TV, see below. Share the guest QR or invite link with friends. Signed-in players can also join by room code. Keep the host tab open.
+1. Sign in and pick **Host game**. To play here, enter a nickname and create a room. For a TV, see below. Guests can scan the guest QR, open the invite link or enter the five-letter room code at [the guest page](https://promptionary.hooong-yang.workers.dev/play). All three work without Google sign-in. Keep the host tab open.
 2. Tap **Start game** to show the rules, then **Start question 1** when everyone’s ready. Everyone gets the same 5 questions from a shuffled deck. Questions don’t repeat until the deck runs out.
 3. Answer them one by one at your own pace. With [the host’s Codex](#one-cloud-task-for-the-room) or the shared runner you get 60 seconds per prompt. What you've typed sends itself at 0. In an upload room you have three minutes per question to write and draw. [Connect your own Codex](#use-your-own-codex) or upload a picture from your favorite image generator.
 4. When everyone has finished question 5, voting goes question by question. Pick another player’s image within 45 seconds. Tap a picture to enlarge it. Each vote earns 100 points. Names and prompts appear in the game once everyone votes or time runs out, and the host moves on. The shared runner gets up to 90 seconds for late pictures. A question with fewer than two pictures is skipped.
@@ -14,7 +14,7 @@ Everyone sees the same question, like **What’s just outside the frame of this 
 
 ## One Cloud task for the room
 
-The host can run the whole game from a single Codex Cloud task, even when the shared runner is offline. Guests only need the invite link and a browser.
+The host can run the whole game from a single Codex Cloud task, even when the shared runner is offline. Guests only need a browser and the invite link or room code.
 
 1. Choose **Host game** → **Who draws the pictures?** → **My Codex Cloud · whole room**. Create a room. For a TV game, scan the host QR and do the next step on your signed-in phone.
 2. Tap **Copy instructions** → **Open Codex**. Paste and send once in a fresh Cloud task with built-in image generation, Node 24.14+, curl, npm and outbound HTTPS access to the game. The private, single-use code expires in five minutes. Share only the game invite with guests.
@@ -56,7 +56,7 @@ Choose a layout under **Host game** before creating the room. It applies to ever
 
 ## Play on a TV
 
-On a computer connected to the TV, choose **Host game** and check **Use this screen as display only**. Scan the first QR with your phone and sign in with the same Google account that created the room. Pick a nickname. The TV switches to a guest QR and you control the game from your phone. All eight seats are available for players.
+On a computer connected to the TV, choose **Host game** and check **Use this screen as display only**. Scan the **Host only** QR with your phone and sign in with the same Google account that created the room. Pick a nickname. The TV switches to a guest QR and room code. You control the game from your phone. All eight seats are available for players.
 
 Already hosting on your phone? Use **Copy TV link** in the lobby and open it in a TV browser or cast just that tab. Anyone with this link can watch and see the lobby invite. **Mirroring your entire phone shows your private prompts and votes.** If you only have one screen, stop mirroring before you play.
 
@@ -64,9 +64,11 @@ The TV follows the earliest question anyone is still answering and shows the tim
 
 ## Access
 
-Players sign in with Google through Cloudflare Access. The Promptionary hosts policy grants access just to this game. The Owner only and Players lists are shared with How Many Waifus. The Worker checks the Access token on signed-in calls (`who()` in worker.js) and limits room creation per account. Guests join with the lobby QR code or invite link for `/play?room=CODE&k=KEY`, where KEY is the room's random invite key. Access lets `/play` and `/api/guest/*` through without sign-in. The Worker lets a guest join only the room that key belongs to, and only use the seat it gets back. Guests can't host or pair a task for the room. An Access service token ("promptionary automated checks", credentials in `~/.config/promptionary/access.env` on homen) counts as signed in, so scripts can host. `live-check.mjs` plays one automatic round on the live site with it. Only the shared runner option needs the [Codex runner on homen](RUNNER.md).
+The home page (`/`) and hosting use Google sign-in through Cloudflare Access. The Promptionary hosts policy grants access just to this game. The Owner only and Players lists are shared with How Many Waifus. The Worker verifies the Access token on signed-in API calls (`who()` in worker.js) and limits room creation per account. An Access service token ("promptionary automated checks", credentials in `~/.config/promptionary/access.env` on homen) counts as signed in, so scripts can host. `live-check.mjs` plays one automatic round on the live site with it. Only the shared runner option needs the [Codex runner on homen](RUNNER.md).
 
-Only invite people you trust. The gallery shows submissions directly to everyone in the room. There is no pre-screening for streams. Anyone with the QR code or invite link can join until play starts. Don't show the QR code on a public stream. Reload the same tab to reconnect. Closing it can lose your seat. Rooms expire three hours after creation. Images are removed when the next round starts or during expiry cleanup. In automatic rooms the question and prompt go to the configured VM and Codex.
+Share `/play` with guests. Access allows `/play` and `/api/guest/*` without sign-in. Guests enter a nickname and room code. The QR and copied invite prefill the code and include a key that the Worker checks against the room. Guest joins share a limit of 20 attempts per IP per minute across all rooms, including failed attempts. After joining, players use their own seat token. Guests cannot create a room, claim the host seat, pair a task for the room, start play or access the runner API.
+
+Only invite people you trust. The gallery shows submissions directly to everyone in the room. There is no pre-screening for streams. Anyone who knows the five-letter code can join an open lobby. Keep room codes, QR codes and invite links off public streams. Reload the same tab to reconnect. Closing it can lose your seat. Rooms expire three hours after creation. Images are removed when the next round starts or during expiry cleanup. In automatic rooms the question and prompt go to the configured VM and Codex.
 
 ## Development
 
@@ -78,7 +80,7 @@ npm test
 npm run dev
 ```
 
-Open http://127.0.0.1:3000 in three separate tabs. Locally every tab is signed in as `dev@local` (DEV_EMAIL in dev.js). Changes require restarting the local emulator. Tests use Miniflare with SQLite Durable Objects and a simulated Codex executable. No AI credentials or live generations are involved.
+Open http://127.0.0.1:3000 to host as `dev@local` (DEV_EMAIL in dev.js). Open http://127.0.0.1:3000/play in two other tabs to join as guests. Changes require restarting the local emulator. Tests use Miniflare with SQLite Durable Objects and a simulated Codex executable. No AI credentials or live generations are involved.
 
 - `public/` contains the HTML, CSS, illustrations and browser code. Fonts are embedded at build time with their OFL licenses.
 - `cards.js` contains both text decks. The server chooses every question.
@@ -88,9 +90,9 @@ Open http://127.0.0.1:3000 in three separate tabs. Locally every tab is signed i
 
 ## Deploy the web game
 
-Run `npm run build` to produce a single module at `dist/worker.mjs`. The module includes all static assets. Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in your shell with Worker edit access. Run `npm run deploy` to update the existing Worker. Each deploy starts a fresh game object, so rooms open at the time end; deploy between games. Use `npm run deploy -- --first` only for a new Worker to apply the initial SQLite migration. Enable the workers.dev route or add a custom domain in Workers & Pages → promptionary → Settings → Domains & Routes. The browser uses same-origin API paths and builds invites from the current domain.
+Run `npm run build` to produce a single module at `dist/worker.mjs`. The module includes all static assets. Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in your shell with Worker edit access. Run `npm run deploy` to publish the Worker. Every upload declares the SQLite-backed `Party` class in `metadata.json`. Deploy between games because each deployment starts a fresh game object and ends any open rooms. Enable the workers.dev route or add a custom domain in Workers & Pages → promptionary → Settings → Domains & Routes. The browser uses same-origin API paths and builds invites from the current domain.
 
-The deployment script preserves Worker secrets: RUNNER_SECRET, ACCESS_TEAM (`shiny-queen-3ffa.cloudflareaccess.com`) and ACCESS_AUD (the promptionary Access app's AUD tag). Without both ACCESS values every API call is refused. A second Access app on `/api/vm` bypasses sign-in for the runner, which RUNNER_SECRET guards. Never commit credentials, host keys or Codex auth files.
+The deployment script preserves the Worker secrets RUNNER_SECRET, ACCESS_TEAM (`shiny-queen-3ffa.cloudflareaccess.com`) and ACCESS_AUD (the promptionary Access app's AUD tag). Without both ACCESS values the signed-in API refuses requests. A separate Access app on `/api/vm` bypasses sign-in for the runner, which RUNNER_SECRET guards. Never commit credentials, host keys or Codex auth files.
 
 ## Picture rounds
 

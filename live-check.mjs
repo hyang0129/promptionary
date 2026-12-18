@@ -1,5 +1,5 @@
-// Live check: one automatic game on the deployed site. The host signs in with the Access service token, two guests join by the
-// QR link without sign-in, everyone sends 5 prompts and the homen runner makes 15 real images (subscription use). On homen:
+// Live check: one automatic game on the deployed site. The host uses the Access service token. Guests join by QR and
+// room code without sign-in. Everyone sends 5 prompts and the homen runner makes 15 real images (subscription use). On homen:
 // node --env-file=$HOME/.config/promptionary/access.env live-check.mjs
 const H = "https://promptionary.hooong-yang.workers.dev";
 const svc = {
@@ -27,11 +27,7 @@ const post = async (path, body, headers = {}) => {
 const t0 = Date.now(),
   at = () => Math.round((Date.now() - t0) / 1000) + "s";
 console.log("config", await post("/api/config", {}, svc));
-const host = await post(
-  "/api/create",
-  { name: "Host", auto: true },
-  svc,
-);
+const host = await post("/api/create", { name: "Host", auto: true }, svc);
 const s0 = await post("/api/state", host, svc);
 const link = new URL(`${H}/play?room=${s0.code}&k=${s0.invite}`);
 console.log(
@@ -42,16 +38,16 @@ console.log(
   "guest page",
   (await fetch(link, { redirect: "manual" })).status,
 );
-const g = async (name) =>
+const join = (name, invite) =>
   post("/api/guest/join", {
     code: link.searchParams.get("room"),
-    invite: link.searchParams.get("k"),
     name,
+    invite,
   });
 const players = [
   [host, svc],
-  [await g("Guest1"), {}],
-  [await g("Guest2"), {}],
+  [await join("Guest1", link.searchParams.get("k")), {}],
+  [await join("Guest2"), {}],
 ];
 const api = (i, path, extra = {}) =>
   post(

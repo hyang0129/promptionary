@@ -4,12 +4,13 @@ const esc = (value) =>
   String(value).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 const params = new URLSearchParams(location.search);
 const code = params.get("room")?.toUpperCase() || "";
-// /play is the QR link: no Google sign-in, join this one room with its invite key.
+// /play accepts a typed code or a QR invite without Google sign-in.
 const guest = location.pathname === "/play";
 // A shared display link keeps its token out of the page request and history.
 // Opening it on the host's phone must not replace the phone's player seat.
 const screenLink = guest && params.has("screen");
-const roomKey = (screenLink ? "screen:" : "room:") + code;
+const seatPrefix = screenLink ? "screen:" : guest ? "guest:" : "room:";
+const roomKey = seatPrefix + code;
 if (screenLink && location.hash) {
   sessionStorage.setItem(
     roomKey,
@@ -82,7 +83,7 @@ function home(host = false) {
   const name =
     $("[name=name]")?.value || localStorage.getItem("nickname") || "";
   main.innerHTML = `<h1>Promptionary</h1><p class="tagline">Prompt an AI. Make a picture. Win the room.</p>
- <form class="card">${claiming ? "<h3>Join on your host phone</h3>" : guest ? "" : `<div class="tabs"><button type="button" class="${host ? "" : "active"}" id="join">Join game</button><button type="button" class="${host ? "active" : ""}" id="create">Host game</button></div>`}
+ <form class="card">${claiming ? "<h3>Join on your host phone</h3>" : guest ? "<h3>Join as a guest</h3>" : `<div class="tabs"><button type="button" class="${host ? "" : "active"}" id="join">Join game</button><button type="button" class="${host ? "active" : ""}" id="create">Host game</button></div>`}
  ${host ? `<label class="check mode"><input type="checkbox" name="display">Use this screen as display only</label><small id="device"></small>` : ""}
  <label>Nickname<input required maxlength="18" name="name" placeholder="Pick a fun name" value="${esc(name)}" autocomplete="off"></label>
  ${
@@ -100,7 +101,7 @@ function home(host = false) {
  <option value="personal" ${online ? "" : "selected"}>Each player · Codex or upload</option>
  </select></label><small id="generation-note"></small>
  <p>5 questions · 3–8 players</p>`
-     : `<label>Room code<input name="code" autocomplete="off" required minlength="5" maxlength="5" placeholder="ABCDE" value="${esc(code)}"></label>`
+     : `<label>Room code<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" required minlength="5" maxlength="5" placeholder="ABCDE" value="${esc(code)}" ${guest && code && params.has("k") ? "readonly" : ""}></label>`
  }
  <button class="primary">${host ? "Create room" : "Join room"} <span>→</span></button></form>`;
   if (!guest && !claiming) {
@@ -146,12 +147,12 @@ function home(host = false) {
     if (host && options?.packs)
       for (const key of ["packs", "formats"]) b[key] = data.getAll(key);
     if (b.code) b.code = b.code.trim().toUpperCase();
-    if (guest) b.invite = params.get("k");
+    if (guest && params.has("k")) b.invite = params.get("k");
     try {
       const result = await api(host ? "create" : "join", b);
       if (b.name) localStorage.setItem("nickname", b.name);
-      sessionStorage.setItem("room:" + result.code, JSON.stringify(result));
-      location.assign(guest ? location.href : "/?room=" + result.code);
+      sessionStorage.setItem(seatPrefix + result.code, JSON.stringify(result));
+      location.assign((guest ? "/play" : "/") + "?room=" + result.code);
     } catch (err) {
       toast(err.message);
       busy = false;
@@ -315,6 +316,9 @@ function startControls(s, label) {
 }
 function inviteLink(s) {
   return location.origin + "/play?room=" + s.code + "&k=" + s.invite;
+}
+function roomCode(s) {
+  return `<small class="join-at">Enter this code at <strong>${esc(location.host)}/play</strong></small><div class="code">${s.code}</div>`;
 }
 async function copyLink(link, label) {
   try {
@@ -512,8 +516,8 @@ function displayLobby(s) {
     ? location.origin + "/?room=" + s.code + "&host=1"
     : inviteLink(s);
   return `<div class="tv-lobby">
-    <div class="card ticket"><h2>${waiting ? "Host, scan first" : "Scan to join"}</h2>
-    <div class="qr">${qr(link)}</div><div class="code">${s.code}</div></div>
+    <div class="card ticket"><h2>${waiting ? "Host only" : "Scan to join"}</h2>
+    <div class="qr">${qr(link)}</div>${waiting ? "Scan to sign in" : roomCode(s)}</div>
     <section><h1>Promptionary</h1><small>${questionLabel(s)}</small>
     ${
       waiting
@@ -718,7 +722,7 @@ function render(s) {
   if (s.display) return renderDisplay(s, question);
   if (s.phase === "lobby") {
     const invite = inviteLink(s);
-    const sharing = `<small>ROOM CODE</small><div class="code">${s.code}</div><div class="qr" aria-label="QR code: scan to join">${qr(invite)}</div><small>Scan to join</small><div class="links"><button id="copy" class="quiet">Copy invite link</button>${s.displayToken ? '<button id="tv-link" class="quiet">Copy TV link</button>' : ""}</div>`;
+    const sharing = `${roomCode(s)}<div class="qr" aria-label="QR code: scan to join">${qr(invite)}</div><small>Scan to join</small><div class="links"><button id="copy" class="quiet">Copy invite link</button>${s.displayToken ? '<button id="tv-link" class="quiet">Copy TV link</button>' : ""}</div>`;
     main.innerHTML =
       title +
       `<div class="card">

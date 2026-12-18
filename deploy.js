@@ -5,7 +5,6 @@ const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } =
 if (!account || !token)
   throw Error("Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN");
 const meta = JSON.parse(readFileSync("metadata.json", "utf8"));
-if (!process.argv.includes("--first")) delete meta.migrations;
 meta.bindings.push({
   type: "plain_text",
   name: "DEPLOY",

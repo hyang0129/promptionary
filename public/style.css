@@ -289,6 +289,15 @@ small {
 .room main {
   width: min(100%, 1080px);
 }
+.join-at {
+  container-type: inline-size;
+}
+.join-at strong {
+  display: block;
+  color: var(--ink);
+  font-size: min(1em, 4.55cqi);
+  overflow-wrap: anywhere;
+}
 .code {
   letter-spacing: 0.1em;
   font: 2.6rem Fredoka;
@@ -591,6 +600,9 @@ small {
   font-size: 4.8vw;
   line-height: 1;
 }
+.tv .join-at {
+  font-size: min(1.42vw, 2.6vh);
+}
 .lineup {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -791,6 +803,9 @@ small {
   }
   .tv .ticket {
     width: 60vw;
+  }
+  .tv .join-at {
+    font-size: 2.4vw;
   }
   .tv h1 {
     font-size: 9vw;

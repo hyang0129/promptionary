@@ -94,9 +94,8 @@ function deal(r) {
   r.questions = shuffle(hand);
 }
 const lookup = (id) => photos.find((p) => p.id === id);
-// Cloudflare Access (Google sign-in) fronts the site. Every API call but the runner's carries its signed JWT, checked here against
-// the team's certs: RS256, aud = ACCESS_AUD, iss, exp, nbf. Fail closed: without ACCESS_TEAM and ACCESS_AUD nobody is signed in,
-// except DEV_EMAIL, which only dev.js sets.
+// Validate Cloudflare Access for signed-in routes. Guests and the runner have
+// separate routes below. Only dev.js sets DEV_EMAIL for local hosting.
 const keys = new Map();
 const b64 = (s) =>
   Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) =>
@@ -172,6 +171,11 @@ export default {
           },
         },
       );
+    if (req.method === "GET" && pathname === "/play/") {
+      const url = new URL(req.url);
+      url.pathname = "/play";
+      return Response.redirect(url, 302);
+    }
     if (req.method === "GET" && (pathname === "/" || pathname === "/play"))
       return new Response(home, {
         headers: {
@@ -192,8 +196,8 @@ export default {
     req.headers.delete("x-email");
     const guest = pathname.match(/^\/api\/guest\/(\w+)$/)?.[1];
     if (pathname.startsWith("/api/guest/")) {
-      // A QR guest: no Google sign-in (Access bypasses /play and /api/guest). Joining needs the room's invite key, and every
-      // later call needs the seat token join returns. Hosting stays signed-in only.
+      // Access leaves /play and /api/guest public. Guests may join by code
+      // or QR. Player actions still require a seat and hosting requires Access.
       if (!guests.includes(guest)) return new Response(null, { status: 403 });
       req = new Request(origin + "/api/" + guest, req);
     } else if (pathname.startsWith("/api/vm/")) {
@@ -240,14 +244,24 @@ export class Party extends DurableObject {
     this.sql("DELETE FROM jobs WHERE deadline<=?", now);
     this.sql("DELETE FROM pictures WHERE room NOT IN (SELECT code FROM rooms)");
     this.sql("DELETE FROM limits WHERE until<=?", now);
-    if (this.sql("SELECT 1 FROM rooms LIMIT 1").length)
+    if (
+      this.sql("SELECT 1 FROM rooms UNION ALL SELECT 1 FROM limits LIMIT 1")
+        .length
+    )
       await this.ctx.storage.setAlarm(now + 600000);
+  }
+  countAttempt(key, now, windowMs) {
+    this.sql("DELETE FROM limits WHERE ip=? AND until<=?", key, now);
+    return this.sql(
+      "INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip) DO UPDATE SET n=n+1 RETURNING n,until",
+      key,
+      now + windowMs,
+    )[0];
   }
   async fetch(req) {
     try {
       const action = new URL(req.url).pathname.slice(5);
-      if (action === "create" && (await this.ctx.storage.getAlarm()) === null)
-        await this.ctx.storage.setAlarm(Date.now() + 600000);
+      const guestJoin = action === "join" && !req.headers.has("x-email");
       const max = ["upload", "vm/result", "finish"].includes(action)
         ? 990000
         : 2048;
@@ -255,20 +269,45 @@ export class Party extends DurableObject {
         reject("Request too large", 413);
       const b = await req.json().catch(() => null);
       if (!b || typeof b !== "object") reject("Invalid request");
+      if (
+        (action === "create" || guestJoin || action === "pair") &&
+        (await this.ctx.storage.getAlarm()) === null
+      )
+        await this.ctx.storage.setAlarm(Date.now() + 600000);
+      // Count before looking up a room, outside the transaction that rolls
+      // back on rejection. QR and typed joins share a budget across rooms.
+      if (guestJoin || action === "pair") {
+        const now = Date.now();
+        const ip = req.headers.get("cf-connecting-ip") || "local";
+        const { n, until } = this.countAttempt(action + ":" + ip, now, 60000);
+        if (n > (guestJoin ? 20 : 60)) {
+          const seconds = Math.ceil((until - now) / 1000);
+          return Response.json(
+            { error: `Too many attempts. Try again in ${seconds}s.` },
+            { status: 429, headers: { "Retry-After": String(seconds) } },
+          );
+        }
+      }
+      if (guestJoin) {
+        const code = typeof b.code === "string" ? b.code.trim() : "";
+        if (!/^[a-zA-Z]{5}$/.test(code))
+          reject("Enter a five-letter room code.");
+        b.code = code.toUpperCase();
+      }
       return this.ctx.storage.transactionSync(() => this.act(action, b, req));
     } catch (e) {
       if (e instanceof Response) return e;
       throw e;
     }
   }
-  load(code) {
+  load(code, required = true) {
     const row = this.sql(
       "SELECT data FROM rooms WHERE code=? AND expires>?",
       code,
       Date.now(),
     )[0];
-    if (!row) reject("Room not found. Check your code.", 404);
-    return JSON.parse(row.data);
+    if (!row && required) reject("Room not found. Check your code.", 404);
+    return row && JSON.parse(row.data);
   }
   save(r) {
     this.sql(
@@ -349,20 +388,10 @@ export class Party extends DurableObject {
   }
   // The cloud task has its own capability. It cannot act as a player, see
   // room state, or claim work from the shared VM queue.
-  generate(a, b, r, now, req) {
-    const owners = r.hostCloud ? [r] : r.players;
+  generate(a, b, r, now) {
     if (a === "pair") {
-      const limit = "pair:" + (req.headers.get("cf-connecting-ip") || "local");
-      this.sql("DELETE FROM limits WHERE ip=? AND until<=?", limit, now);
-      const { n } = this.sql(
-        "INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip) DO UPDATE SET n=n+1 RETURNING n",
-        limit,
-        now + 60000,
-      )[0];
-      // Return errors here so failed attempts count in the transaction.
-      if (n > 60)
-        return Response.json({ error: "Try again later." }, { status: 429 });
-      const x = owners.find((p) => b.pin && p.generator?.pin === b.pin);
+      const owners = r?.hostCloud ? [r] : r?.players;
+      const x = owners?.find((p) => b.pin && p.generator?.pin === b.pin);
       if (!x || x.generator.expires <= now)
         return Response.json(
           { error: "Pairing code expired. Copy a new task." },
@@ -372,14 +401,14 @@ export class Party extends DurableObject {
       this.save(r);
       return json({ secret: x.generator.secret });
     }
-    if (r.hostCloud) return this.roomTask(a, b, r, now);
+    if (r?.hostCloud) return this.roomTask(a, b, r, now);
     // Repeating a delivery after losing the HTTP response is harmless,
     // including on the last step when the live pairing has been removed.
     if (
       a === "finish" &&
       b.secret &&
       b.id &&
-      r.players.some(
+      r?.players.some(
         (p) => p.receipt?.secret === b.secret && p.receipt.id === b.id,
       )
     )
@@ -387,7 +416,7 @@ export class Party extends DurableObject {
         ok: true,
         done: !r.players.some((p) => p.generator?.secret === b.secret),
       });
-    const x = r.players.find(
+    const x = r?.players.find(
       (p) => b.secret && p.generator?.secret === b.secret,
     );
     if (!x) reject("Generator disconnected.", 410);
@@ -571,13 +600,8 @@ export class Party extends DurableObject {
     if (a === "create") {
       const user = req.headers.get("x-email");
       if (!user) reject("Sign in with Google to host.", 403);
-      this.sql("DELETE FROM limits WHERE ip=? AND until<=?", user, now);
-      const count = this.sql(
-        "INSERT INTO limits VALUES(?,?,1) ON CONFLICT(ip) DO UPDATE SET n=n+1 RETURNING n",
-        user,
-        now + 600000,
-      )[0].n;
-      if (count > 15) return json({ error: "Too many rooms. Try later." });
+      if (this.countAttempt(user, now, 600000).n > 15)
+        return json({ error: "Too many rooms. Try later." });
       const hostCloud = b.hostCloud === true;
       if (b.auto && hostCloud) reject("Choose one way to draw pictures.");
       if (b.auto && !online) reject("Runner offline. Try again in a moment.");
@@ -633,18 +657,26 @@ export class Party extends DurableObject {
         this.save(r);
         return json({ code, token: r.displayToken, display: true });
       }
-    } else r = this.load(clean(b.code, 5));
-    if (["pair", "task", "finish"].includes(a)) {
-      this.advance(r, now);
-      return this.generate(a, b, r, now, req);
+    } else {
+      // Outside join, a missing room must look like an invalid seat or
+      // generator credential so public endpoints don't reveal valid codes.
+      r = this.load(clean(b.code, 5), a === "join");
     }
-    const display = !!r.displayToken && b.token === r.displayToken;
+    if (["pair", "task", "finish"].includes(a)) {
+      if (r) this.advance(r, now);
+      return this.generate(a, b, r, now);
+    }
+    const display = !!r?.displayToken && b.token === r.displayToken;
     if (display && a !== "state" && a !== "image")
       reject("The display is read-only.", 403);
     if (["join", "create"].includes(a)) {
       if (r.phase !== "lobby" || r.players.length >= 8)
         reject("That room has started or is full.");
-      if (!req.headers.get("x-email") && b.invite !== r.invite)
+      if (
+        !req.headers.has("x-email") &&
+        b.invite != null &&
+        b.invite !== r.invite
+      )
         reject("Scan the room's QR code again.", 403);
       if (r.creator && req.headers.get("x-email") !== r.creator)
         reject(
@@ -662,7 +694,7 @@ export class Party extends DurableObject {
       this.save(r);
       return json({ code: r.code, token });
     }
-    let me = r.players.find((x) => x.token === b.token);
+    let me = r?.players.find((x) => x.token === b.token);
     if (!me && !display) reject("Rejoin this room.", 401);
     const host = !display && me === r.players[0];
     const controlsCloud = r.hostCloud && host && req.headers.has("x-email");
