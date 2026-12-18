@@ -1,6 +1,6 @@
 # Promptionary
 
-[Play in your browser](https://promptionary.hooong-yang.workers.dev) · 3–8 players · 5 questions a game · 100 text questions and 100 illustrated setups
+[Play in your browser](https://promptionary.hooong-yang.workers.dev) · 3–8 players · 5 questions a game · 2 decks of 100 text cards and 100 illustrated setups
 
 Everyone sees the same question, like **What’s just outside the frame of this luxury rental listing?** You write an image prompt. The room votes on the anonymous pictures, then finds out who wrote what.
 
@@ -11,6 +11,15 @@ Everyone sees the same question, like **What’s just outside the frame of this 
 3. Answer them one by one at your own pace. In an automatic room you get 60 seconds per prompt, one shot. What you've typed sends itself at 0, and each prompt starts generating the moment it's sent. In an upload room, copy each prompt to your favorite image generator and upload the result within three minutes.
 4. When everyone has finished question 5, voting goes question by question. Pick another player’s image within 45 seconds. Tap a picture to enlarge it. Each vote earns 100 points. Names and prompts appear once everyone votes or time runs out, and the host moves on. Voting on a question waits up to 90 seconds for late pictures. A question with fewer than two pictures is skipped.
 5. Highest total after 5 questions wins. Tied players share the win. The host can start a rematch with the same group.
+
+## Text decks
+
+In **Host game**, choose **Text** or **Mixed**, then pick a **Text deck**. Everyone in the room uses the same deck, including on rematches.
+
+- **Original** is the default. Play the original 100 open questions and visual challenges.
+- **Party Blanks** has 100 new, family-friendly fill-ins inspired by Cards Against Humanity topics. Each one leaves the visual punchline to you. For example, “I’m brushing my teeth. My reflection is busy ___.” See the [selection notes and source index](PARTY.md).
+
+**Mixed** draws three cards from the chosen deck and two illustrations. **Picture Party** only uses illustrations, so the text deck selector is hidden.
 
 ## Player layouts
 
@@ -46,7 +55,7 @@ npm run dev
 Open http://127.0.0.1:3000 in three separate tabs. Locally every tab is signed in as `dev@local` (DEV_EMAIL in dev.js). Changes require restarting the local emulator. Tests use Miniflare with SQLite Durable Objects and a simulated Codex executable. No AI credentials or live generations are involved.
 
 - `public/` contains the HTML, CSS, illustrations and browser code. Fonts are embedded at build time with their OFL licenses.
-- `cards.js` contains the question deck. The server chooses every question.
+- `cards.js` contains both text decks. The server chooses every question.
 - `worker.js` serves the game and routes requests to a SQLite Durable Object. A single coordinator handles room state, short-lived JPEGs and the VM queue for this small deployment. Clients poll every 2.4 seconds. For larger traffic, split rooms across objects and move images to object storage.
 - `runner.js` is the outbound-only Linux worker. See [runner setup](RUNNER.md).
 - [Round ideas](ROUNDS.md) covers future playtests.
@@ -59,7 +68,7 @@ The deployment script preserves Worker secrets: RUNNER_SECRET, ACCESS_TEAM (`shi
 
 ## Picture rounds
 
-In **Host game**, choose **Mixed** for three text and two illustrated prompts or **Picture Party** for five illustrations. Classic text is the default. Expand **Choose packs and formats** to narrow the pool. Choices apply to all seats and rematches. Choose any combination of **Famous People** (48), **Recent Events** (26) and **Memes** (26). Recent Events is a curated 2026 selection. The scenarios are fictional.
+In **Host game**, choose **Mixed** or **Picture Party**. Expand **Choose packs and formats** to narrow the illustration pool. Choices apply to all seats and rematches. Choose any combination of **Famous People** (48), **Recent Events** (26) and **Memes** (26). Recent Events is a curated 2026 selection. The scenarios are fictional.
 
 Tap the reference to enlarge it, read event background or save it. In upload mode attach the saved illustration to the copied prompt in your generator. In automatic mode the runner attaches the corresponding bundled JPEG. The output is a new fictional frame. Precise pixel preservation and a consistent likeness are not guaranteed.
 
