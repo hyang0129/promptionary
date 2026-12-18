@@ -45,6 +45,97 @@ header {
   font-size: 0.82rem;
   letter-spacing: 1.3px;
 }
+header nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#suggest {
+  background: var(--pink);
+}
+#inbox-button {
+  position: relative;
+  margin-top: 18px;
+  z-index: 1;
+}
+.phone-link {
+  margin-bottom: 20px;
+}
+.phone-link p,
+#controls p,
+#feedback p,
+#inbox p {
+  font-size: 0.92rem;
+  margin: 12px 0;
+}
+.phone-link .primary {
+  display: block;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 4px var(--ink);
+  font: 1.1rem Fredoka;
+  text-align: center;
+  text-decoration: none;
+  padding: 12px;
+}
+#feedback [role="status"]:empty,
+#controls [role="status"]:empty,
+#inbox [role="status"]:empty {
+  margin: 0;
+}
+#feedback textarea {
+  resize: vertical;
+  min-height: 95px;
+}
+#ideas article {
+  border-top: 2px solid #e0dbcc;
+  padding: 14px 0;
+}
+#ideas article p {
+  white-space: pre-wrap;
+}
+#ideas button + button {
+  margin-left: 12px;
+}
+#controls {
+  width: min(94vw, 570px);
+  font-size: 1rem;
+}
+#controls .qr svg {
+  width: min(65vw, 42vh, 300px);
+}
+.seat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-top: 2px solid #e0dbcc;
+  padding: 10px 0;
+}
+.seat strong {
+  overflow-wrap: anywhere;
+}
+.seat button {
+  flex-shrink: 0;
+  max-width: 58%;
+}
+#phone {
+  background: #91efc6;
+}
+#confirm-remove {
+  background: var(--pink);
+}
+#manage {
+  margin: 0 auto 12px;
+}
+.tv #manage {
+  margin: 1.7vh auto 0;
+  font-size: clamp(14px, 1.35vw, 24px);
+  padding: 0.5em 1em;
+}
+.tv main:has(> #manage) .wall {
+  height: calc(93dvh - max(48px, 3.8vw));
+}
 button,
 input,
 textarea {
@@ -436,6 +527,26 @@ small {
   }
 }
 @media (max-width: 480px) {
+  #help span,
+  #brand svg {
+    display: none;
+  }
+  header nav {
+    gap: 6px;
+  }
+  #brand {
+    font-size: 0.64rem;
+    letter-spacing: 0.5px;
+  }
+  #help {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    font-size: 1.1rem;
+  }
+  #suggest {
+    font-size: 0.73rem;
+  }
   .tagline {
     font-size: 0.83rem;
   }

@@ -8,6 +8,7 @@ export const options = {
   bindings: {
     RUNNER_SECRET: process.env.RUNNER_SECRET || "local-runner",
     DEV_EMAIL: "dev@local",
+    ADMIN_EMAIL: "dev@local",
   },
 };
 if (import.meta.main) {

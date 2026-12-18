@@ -28,6 +28,7 @@ const QUESTIONS = 5,
   GRACE = 3000;
 const guests = [
   "config",
+  "feedback",
   "join",
   "state",
   "submit",
@@ -180,6 +181,7 @@ export default {
       return new Response(home, {
         headers: {
           "content-type": "text/html;charset=utf-8",
+          "Cache-Control": "no-store",
           "X-Content-Type-Options": "nosniff",
           "Referrer-Policy": "no-referrer",
           "Content-Security-Policy":
@@ -215,14 +217,19 @@ export default {
         );
       req.headers.set("x-email", email);
     }
-    // The live Durable Object kept serving old code after deploys, so each deploy gets a fresh one (DEPLOY, set by deploy.js).
-    // ponytail: rooms open during a deploy are lost; drop this if Cloudflare starts restarting the object on deploy.
-    return env.GAME.getByName("party-" + (env.DEPLOY || "v3")).fetch(req);
+    // Feedback stays in one private inbox even when a deploy rotates the room store.
+    const inbox = ["/api/feedback", "/api/inbox"].includes(
+      new URL(req.url).pathname,
+    );
+    return env.GAME.getByName(
+      inbox ? "feature-requests" : "party-" + (env.DEPLOY || "v3"),
+    ).fetch(req);
   },
 };
 export class Party extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    this.admin = env.ADMIN_EMAIL?.trim().toLowerCase();
     this.sql = (q, ...args) => ctx.storage.sql.exec(q, ...args).toArray();
     this.sql(
       "CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY,data TEXT,expires INTEGER)",
@@ -235,6 +242,9 @@ export class Party extends DurableObject {
     );
     this.sql(
       "CREATE TABLE IF NOT EXISTS limits(ip TEXT PRIMARY KEY,until INTEGER,n INTEGER)",
+    );
+    this.sql(
+      "CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY,created INTEGER,message TEXT,archived INTEGER DEFAULT 0)",
     );
     this.online = 0;
   }
@@ -264,23 +274,33 @@ export class Party extends DurableObject {
       const guestJoin = action === "join" && !req.headers.has("x-email");
       const max = ["upload", "vm/result", "finish"].includes(action)
         ? 990000
-        : 2048;
+        : action === "feedback"
+          ? 4096
+          : 2048;
       if (Number(req.headers.get("content-length") || Infinity) > max)
         reject("Request too large", 413);
       const b = await req.json().catch(() => null);
       if (!b || typeof b !== "object") reject("Invalid request");
       if (
-        (action === "create" || guestJoin || action === "pair") &&
+        (action === "create" ||
+          guestJoin ||
+          action === "pair" ||
+          action === "feedback") &&
         (await this.ctx.storage.getAlarm()) === null
       )
         await this.ctx.storage.setAlarm(Date.now() + 600000);
       // Count before looking up a room, outside the transaction that rolls
       // back on rejection. QR and typed joins share a budget across rooms.
-      if (guestJoin || action === "pair") {
+      if (guestJoin || action === "pair" || action === "feedback") {
         const now = Date.now();
         const ip = req.headers.get("cf-connecting-ip") || "local";
-        const { n, until } = this.countAttempt(action + ":" + ip, now, 60000);
-        if (n > (guestJoin ? 20 : 60)) {
+        const limit = { join: 20, pair: 60, feedback: 5 }[action];
+        const { n, until } = this.countAttempt(
+          action + ":" + ip,
+          now,
+          action === "feedback" ? 600000 : 60000,
+        );
+        if (n > limit) {
           const seconds = Math.ceil((until - now) / 1000);
           return Response.json(
             { error: `Too many attempts. Try again in ${seconds}s.` },
@@ -316,6 +336,75 @@ export class Party extends DurableObject {
       JSON.stringify(r),
       r.expires,
     );
+  }
+  feedback(a, b, now, admin) {
+    if (a === "feedback") {
+      const message = typeof b.message === "string" ? b.message.trim() : "";
+      if (!message || message.length > 500)
+        reject("Enter an idea of up to 500 characters.");
+      this.sql(
+        "INSERT INTO feedback(created,message) VALUES(?,?)",
+        now,
+        message,
+      );
+      return json({ ok: true });
+    }
+    if (!admin) reject("Only the game owner can read feedback.", 403);
+    if (b.id !== undefined) {
+      if (!Number.isSafeInteger(b.id) || typeof b.archive !== "boolean")
+        reject("Choose a request to update.");
+      this.sql(
+        "UPDATE feedback SET archived=? WHERE id=?",
+        Number(b.archive),
+        b.id,
+      );
+    }
+    const before = Number.isSafeInteger(b.before)
+      ? b.before
+      : Number.MAX_SAFE_INTEGER;
+    const items = this.sql(
+      "SELECT id,created,message FROM feedback WHERE archived=? AND id<? ORDER BY id DESC LIMIT 21",
+      Number(b.archived === true),
+      before,
+    );
+    return json({ items: items.slice(0, 20), more: items.length > 20 });
+  }
+  kick(r, playerId, now) {
+    const index = r.players.findIndex((x) => x.id === playerId);
+    if (index === 0)
+      reject("Use Reconnect host phone to move the host seat.", 403);
+    if (index < 0) reject("That player has already left.", 409);
+    const [player] = r.players.splice(index, 1);
+    for (const entry of player.entries) {
+      if (!entry) continue;
+      this.sql("DELETE FROM jobs WHERE id=?", entry.job);
+      this.sql("DELETE FROM pictures WHERE id=?", entry.job);
+      r.order = r.order.filter((job) => job !== entry.job);
+      for (const p of r.players) if (p.vote === entry.job) delete p.vote;
+    }
+    // A room with too few players must be able to invite replacements.
+    if (r.phase !== "lobby" && r.players.length < 3) {
+      this.sql("DELETE FROM jobs WHERE room=?", r.code);
+      this.sql("DELETE FROM pictures WHERE room=?", r.code);
+      r.players = r.players.map(({ name, token, id }) => ({
+        name,
+        token,
+        id,
+        score: 0,
+        entries: [],
+      }));
+      r.phase = "lobby";
+      r.order = [];
+      delete r.generator;
+      delete r.receipt;
+      delete r.until;
+      delete r.q;
+    } else if (
+      (r.phase === "vote" && r.order.length < 2) ||
+      (r.phase === "reveal" && !r.order.length)
+    ) {
+      this.open(r, r.q + 1, now);
+    }
   }
   // Voting for question q: wait for its pictures, skip it with fewer than two.
   open(r, q, now) {
@@ -594,11 +683,14 @@ export class Party extends DurableObject {
       return json({ ok: true });
     }
     const online = now - this.online < 20000;
-    if (a === "config") return json({ online, ...pictureOptions });
+    const user = req.headers.get("x-email");
+    const admin = !!this.admin && this.admin === user;
+    if (a === "config") return json({ online, admin, ...pictureOptions });
+    if (a === "feedback" || a === "inbox")
+      return this.feedback(a, b, now, admin);
     const name = clean(b.name, 18);
     let r;
     if (a === "create") {
-      const user = req.headers.get("x-email");
       if (!user) reject("Sign in with Google to host.", 403);
       if (this.countAttempt(user, now, 600000).n > 15)
         return json({ error: "Too many rooms. Try later." });
@@ -630,6 +722,7 @@ export class Party extends DurableObject {
       } while (this.sql("SELECT 1 FROM rooms WHERE code=?", code).length);
       r = {
         code,
+        owner: user,
         phase: "lobby",
         players: [],
         displayToken: id(),
@@ -651,8 +744,7 @@ export class Party extends DurableObject {
           .join(""),
       };
       if (b.display) {
-        // Reserve the first seat for the creator's signed-in phone. The
-        // host QR contains just the room code, never a bearer credential.
+        // Reserve the first seat for the creator's signed-in phone.
         r.creator = user;
         this.save(r);
         return json({ code, token: r.displayToken, display: true });
@@ -666,8 +758,20 @@ export class Party extends DurableObject {
       if (r) this.advance(r, now);
       return this.generate(a, b, r, now);
     }
+    if (a === "recover") {
+      if (!user || user !== r?.owner || !r.players.length)
+        reject(
+          "Sign in with the account that created this room to reconnect.",
+          403,
+        );
+      // Only an explicit recovery rotates the host credential. The same seat
+      // keeps its answers, votes, score, and any connected generator.
+      r.players[0].token = id();
+      this.save(r);
+      return json({ code: r.code, token: r.players[0].token });
+    }
     const display = !!r?.displayToken && b.token === r.displayToken;
-    if (display && a !== "state" && a !== "image")
+    if (display && !["state", "image", "kick"].includes(a))
       reject("The display is read-only.", 403);
     if (["join", "create"].includes(a)) {
       if (r.phase !== "lobby" || r.players.length >= 8)
@@ -678,9 +782,9 @@ export class Party extends DurableObject {
         b.invite !== r.invite
       )
         reject("Scan the room's QR code again.", 403);
-      if (r.creator && req.headers.get("x-email") !== r.creator)
+      if (r.creator && user !== r.creator)
         reject(
-          "The host must join first with the account that created the room.",
+          "The host needs to connect their phone first. Try again in a moment.",
           403,
         );
       if (
@@ -689,6 +793,7 @@ export class Party extends DurableObject {
       )
         reject("Pick a unique nickname.");
       const token = id();
+      if (r.creator) r.owner = r.creator;
       delete r.creator;
       r.players.push({ name, token, score: 0, id: id(), entries: [] });
       this.save(r);
@@ -699,8 +804,20 @@ export class Party extends DurableObject {
     const host = !display && me === r.players[0];
     const controlsCloud = r.hostCloud && host && req.headers.has("x-email");
     const before = JSON.stringify(r);
+    // Upgrade an existing room only from an authenticated host seat.
+    if (!r.owner && host && user) r.owner = user;
+    const canManage = !!user && r.owner === user && (host || display);
     this.advance(r, now);
-    if (a === "connect" || a === "disconnect") {
+    if (a === "kick") {
+      if (!canManage) reject("Only the room creator can remove players.", 403);
+      if (
+        b.phase !== r.phase ||
+        (r.phase !== "lobby" && r.players.length <= 3 && b.endGame !== true)
+      )
+        reject("The game has moved on. Check the room again.", 409);
+      this.kick(r, b.playerId, now);
+      me = display ? undefined : r.players[0];
+    } else if (a === "connect" || a === "disconnect") {
       if (r.hostCloud) {
         if (!controlsCloud)
           reject("Only the signed-in host can pair Codex.", 403);
@@ -856,6 +973,7 @@ export class Party extends DurableObject {
       code: r.code,
       host,
       display,
+      canManage,
       displayToken:
         host && r.phase === "lobby" && req.headers.has("x-email")
           ? r.displayToken
@@ -890,6 +1008,7 @@ export class Party extends DurableObject {
       mine: me?.entries[r.q]?.job,
       vote: me?.vote,
       players: r.players.map((x) => ({
+        id: canManage ? x.id : undefined,
         name: x.name,
         score: x.score,
         submitted: writing && x.step >= QUESTIONS,

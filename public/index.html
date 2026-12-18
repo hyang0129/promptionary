@@ -4,6 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#ffdc53" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff77a2' stroke='%23241c42' stroke-width='2.5' d='M14 3Q14 14 2 17Q14 18 15 30Q17 19 28 16Q17 14 14 3Z'/%3E%3C/svg%3E"
+    />
     <title>Promptionary • The AI picture party</title>
     <style>
       /*STYLE*/
@@ -25,7 +29,13 @@
           <path d="M26 1v9m-4-5h9" />
         </svg>
         <span id="label">3–8 PLAYERS</span></span
-      ><button class="quiet" id="help">ⓘ &nbsp;How to play</button>
+      >
+      <nav>
+        <button class="quiet" id="suggest">Request a feature</button>
+        <button class="quiet" id="help" aria-label="How to play">
+          ⓘ<span> &nbsp;How to play</span>
+        </button>
+      </nav>
     </header>
     <div id="art" aria-hidden="true">
       <svg viewBox="0 0 300 360" class="left">
@@ -128,6 +138,7 @@
       ><span class="star c">✦</span><span class="star d">✦</span>
     </div>
     <main></main>
+    <button class="quiet" id="inbox-button" hidden>Feature inbox</button>
     <dialog id="rules">
       <button class="quiet close" aria-label="Close instructions">✕</button>
       <h2>How to play</h2>
@@ -140,8 +151,8 @@
         2. If you see <b>Copy instructions</b>, tap it and then
         <b>Open Codex</b>. Paste into a new Cloud task and send. Return to this
         tab and wait for the green check. If the code expires, copy new
-        instructions. When the host connects Codex for the room, guests
-        just write prompts and vote.
+        instructions. When the host connects Codex for the room, guests just
+        write prompts and vote.
       </p>
       <p>
         3. Write one prompt per question. Tap <b>Draw &amp; submit</b> early or
@@ -153,6 +164,45 @@
         points. Authors and prompts appear after voting.
       </p>
       <p>Highest score after 5 questions wins. Ties share the crown!</p>
+    </dialog>
+    <dialog id="feedback" aria-labelledby="idea-title">
+      <button class="quiet close" aria-label="Close feature request">✕</button>
+      <h3 id="idea-title">Request a feature</h3>
+      <form>
+        <label
+          >What would make the game more fun?
+          <textarea
+            name="message"
+            required
+            maxlength="500"
+            rows="5"
+            placeholder="I’d love a way to…"
+            autofocus
+          ></textarea>
+        </label>
+        <small
+          >Only the game owner can read your idea. Your nickname and room code
+          stay private.</small
+        >
+        <button class="primary">Send request</button>
+        <p role="status"></p>
+      </form>
+    </dialog>
+    <dialog id="inbox" aria-labelledby="inbox-title">
+      <button class="quiet close" aria-label="Close feature inbox">✕</button>
+      <h3 id="inbox-title">Feature inbox</h3>
+      <div class="tabs">
+        <button id="ideas-new">Open</button>
+        <button id="ideas-archived">Archived</button>
+      </div>
+      <div id="ideas"></div>
+      <p role="status"></p>
+    </dialog>
+    <dialog id="controls" aria-labelledby="control-title">
+      <button class="quiet close" aria-label="Close room controls">✕</button>
+      <h3 id="control-title">Manage room</h3>
+      <div id="players"></div>
+      <p role="status"></p>
     </dialog>
     <dialog id="source"></dialog>
     <dialog id="zoom"><img alt="Full size entry" /></dialog>

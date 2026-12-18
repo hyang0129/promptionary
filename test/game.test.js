@@ -170,7 +170,12 @@ test("Google sign-in protects hosting while QR and room-code guests can play", a
   const { DEV_EMAIL, ...bindings } = options.bindings;
   const mf = new Miniflare({
     ...options,
-    bindings: { ...bindings, ACCESS_TEAM: team, ACCESS_AUD: aud },
+    bindings: {
+      ...bindings,
+      ACCESS_TEAM: team,
+      ACCESS_AUD: aud,
+      ADMIN_EMAIL: "A@gmail.com",
+    },
     outboundService: (req) =>
       req.url === `https://${team}/cdn-cgi/access/certs`
         ? Response.json({ keys: [jwk] })
@@ -285,6 +290,7 @@ test("Google sign-in protects hosting while QR and room-code guests can play", a
   const screen = await post("create", { display: true }, good);
   const phone = { code: screen.code, name: "Host" };
   const other = await token({ email: "other@gmail.com" });
+  assert.equal(await post("recover", phone, good), 403);
   assert.equal(await post("join", phone, other), 403);
   assert.equal(await post("guest/join", phone), 403);
   assert.equal(await post("guest/join", phone, good), 403);
@@ -299,6 +305,156 @@ test("Google sign-in protects hosting while QR and room-code guests can play", a
   });
   assert.equal((await post("guest/state", guest)).host, false);
   assert.equal(await post("guest/start", guest), 403);
+  const managed = await post("state", screen, good);
+  assert.equal(managed.canManage, true);
+  assert.ok(managed.players[1].id);
+  assert.equal(JSON.stringify(managed).includes("gmail.com"), false);
+  const drop = { ...screen, playerId: managed.players[1].id, phase: "lobby" };
+  const viewer = await post("guest/state", screen);
+  assert.equal(viewer.canManage, false);
+  assert.equal(viewer.players[1].id, undefined);
+  assert.equal((await post("state", screen, other)).canManage, false);
+  assert.equal(await post("guest/kick", drop, good), 403);
+  assert.equal(await post("kick", drop, other), 403);
+  assert.equal(await post("kick", { ...drop, token: guest.token }, good), 403);
+  assert.equal(
+    await post("kick", { ...drop, playerId: managed.players[0].id }, good),
+    403,
+  );
+  assert.equal(await post("kick", { ...drop, phase: "write" }, good), 409);
+  assert.equal((await post("kick", drop, good)).players.length, 1);
+  assert.equal(await post("guest/state", guest), 401);
+  const replacement = await post("guest/join", {
+    code: screen.code,
+    name: "Guest",
+  });
+  assert.ok(replacement.token && replacement.token !== guest.token);
+  assert.equal(await post("kick", drop, good), 409);
+  assert.equal(await post("guest/recover", screen, good), 403);
+  assert.equal(await post("recover", screen, other), 403);
+  assert.equal(await post("recover", phone), 403);
+  const recovered = await post("recover", { code: screen.code }, good);
+  assert.ok(recovered.token && recovered.token !== seat.token);
+  assert.equal(await post("state", seat, good), 401);
+  const restored = await post("state", recovered, good);
+  assert.equal(restored.host, true);
+  assert.equal(restored.players[0].id, managed.players[0].id);
+  assert.deepEqual(
+    restored.players.map((p) => p.name),
+    ["Host", "Guest"],
+  );
+
+  // No identity or seat is needed to submit. Even other approved hosts
+  // and the automated check identity must not see the owner's inbox.
+  assert.equal((await post("guest/config", {})).admin, false);
+  assert.equal((await post("config", {}, good)).admin, true);
+  assert.equal((await post("config", {}, other)).admin, false);
+  assert.equal(await post("guest/feedback", { message: "   " }), 400);
+  assert.equal(await post("guest/feedback", { message: "x".repeat(501) }), 400);
+  const message = "<b>More picture packs</b>";
+  assert.deepEqual(await post("guest/feedback", { ...guest, message }), {
+    ok: true,
+  });
+  assert.equal(await post("guest/inbox", {}, good), 403);
+  assert.equal(await post("inbox", {}), 403);
+  assert.equal(await post("inbox", {}, other), 403);
+  assert.equal(
+    await post(
+      "inbox",
+      {},
+      await token({ email: undefined, common_name: "svc.access" }),
+    ),
+    403,
+  );
+  const { items } = await post("inbox", {}, good);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].message, message);
+  assert.deepEqual(Object.keys(items[0]).sort(), ["created", "id", "message"]);
+  const change = { id: items[0].id, archive: true };
+  assert.equal(await post("inbox", change, other), 403);
+  assert.deepEqual((await post("inbox", change, good)).items, []);
+  assert.deepEqual(
+    (await post("inbox", { archived: true }, good)).items,
+    items,
+  );
+  assert.deepEqual(
+    (await post("inbox", { ...change, archive: false }, good)).items,
+    items,
+  );
+  for (let i = 0; i < 2; i++)
+    assert.equal((await post("guest/feedback", { message })).ok, true);
+  assert.equal(await post("guest/feedback", { message }), 429);
+  assert.equal((await post("guest/state", replacement)).phase, "lobby");
+});
+
+test("TV removal and host recovery preserve active seats and discard stale votes", async (t) => {
+  const mf = new Miniflare(options);
+  t.after(() => mf.dispose());
+  const url = String(await mf.ready);
+  const post = async (action, body) => {
+    const res = await fetch(url + "api/" + action, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return res.ok ? res.json() : res.status;
+  };
+  const screen = await post("create", { display: true });
+  const { code } = screen;
+  const host = await post("join", { code, name: "Host" });
+  const seats = [host];
+  for (const name of ["B", "C", "D"])
+    seats.push(await post("guest/join", { code, name }));
+  const lobby = await post("state", screen);
+  await post("start", host);
+  for (const p of seats) {
+    for (let step = 0; step < 5; step++)
+      await post("upload", { ...p, step, prompt: "Answer", image: "/9j/AA==" });
+  }
+  const target = await post("guest/state", seats[3]);
+  assert.equal(target.phase, "vote");
+  const before = await post("vote", { ...host, id: target.mine });
+  assert.equal(before.vote, target.mine);
+  const kick = (index, phase) =>
+    post("kick", { ...screen, phase, playerId: lobby.players[index].id });
+  const after = await kick(3, "vote");
+  assert.equal(after.entries.length, 3);
+  assert.ok(after.entries.every((e) => e.id !== target.mine));
+  assert.equal((await post("state", host)).vote, undefined);
+  assert.equal(await post("guest/state", seats[3]), 401);
+  assert.equal(
+    await post("guest/image", { ...seats[1], id: target.mine }),
+    404,
+  );
+  for (const seat of seats.slice(0, 3)) {
+    const { mine } = await post("state", seat);
+    await post("vote", {
+      ...seat,
+      id:
+        mine === before.mine
+          ? after.entries.find((e) => e.id !== mine).id
+          : before.mine,
+    });
+  }
+  const resume = await post("recover", { code });
+  const reveal = await post("state", resume);
+  assert.equal(reveal.phase, "reveal");
+  assert.equal(reveal.mine, before.mine);
+  assert.equal(reveal.players[0].score, 200);
+  assert.equal(reveal.players[0].id, lobby.players[0].id);
+  assert.equal(await post("state", host), 401);
+  assert.equal((await post("start", resume)).phase, "vote");
+  assert.equal(await kick(2, "vote"), 409);
+  const reset = await post("kick", {
+    ...screen,
+    phase: "vote",
+    playerId: lobby.players[2].id,
+    endGame: true,
+  });
+  assert.equal(reset.phase, "lobby");
+  assert.equal(reset.players.length, 2);
+  assert.ok((await post("guest/join", { code, name: "C" })).token);
+  assert.equal((await post("start", resume)).phase, "write");
 });
 
 test("guest joins count failures across rooms, isolate IPs and reset after a minute", async (t) => {

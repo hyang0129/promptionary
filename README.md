@@ -56,11 +56,22 @@ Choose a layout under **Host game** before creating the room. It applies to ever
 
 ## Play on a TV
 
-On a computer connected to the TV, choose **Host game** and check **Use this screen as display only**. Scan the **Host only** QR with your phone and sign in with the same Google account that created the room. Pick a nickname. The TV switches to a guest QR and room code. You control the game from your phone. All eight seats are available for players.
+On a computer connected to the TV, choose **Host game** and check **Use this screen as display only**. Scan the first QR with your phone, tap **Sign in as host** and use the same Google account that created the room. Pick a nickname. The TV switches to a guest QR and room code. All eight seats are available for players. Both QR codes open the public guest page. Guests can join without signing in once the host has connected.
 
 Already hosting on your phone? Use **Copy TV link** in the lobby and open it in a TV browser or cast just that tab. Anyone with this link can watch and see the lobby invite. **Mirroring your entire phone shows your private prompts and votes.** If you only have one screen, stop mirroring before you play.
 
+Choose **Manage room** on the TV. If you opened a copied TV link, use **Host sign-in** first. The room creator can also manage the lobby on their phone.
+
+- **Reconnect host phone** shows a QR. Scan it, tap **Sign in as host**, then **Reconnect this phone**. The same account can take back its seat at any point, even in a full room. This closes the old phone session and keeps the nickname, score, submissions and votes. The timers keep running.
+- **Remove** asks for confirmation before disconnecting a player. Anyone removed in the lobby can rejoin using the same nickname. During play their pictures are removed and they cannot rejoin the active game. Removing a player when only three remain ends the game and reopens the lobby.
+
 The TV follows the earliest question anyone is still answering and shows the time left for the last player on that question. Follow your own phone’s timer. Picture numbers match on every device.
+
+## Feature requests
+
+Choose **Request a feature** on the join page or on a player’s phone. Guests can send a private idea without signing in. Only the message and time are saved in the inbox. The game limits submissions to five attempts per IP address per ten minutes.
+
+The owner signs in on the home page and selects **Feature inbox** to read, archive or restore ideas. Set the Worker secret `ADMIN_EMAIL` to the owner's Google sign-in email. Without it, inbox access stays closed. Hosting a game doesn't grant access. Feedback lives in a separate Durable Object and survives game deployments.
 
 ## Access
 

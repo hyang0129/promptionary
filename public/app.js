@@ -8,17 +8,23 @@ const code = params.get("room")?.toUpperCase() || "";
 const guest = location.pathname === "/play";
 // A shared display link keeps its token out of the page request and history.
 // Opening it on the host's phone must not replace the phone's player seat.
-const screenLink = guest && params.has("screen");
+const screenLink = params.has("screen");
 const seatPrefix = screenLink ? "screen:" : guest ? "guest:" : "room:";
 const roomKey = seatPrefix + code;
-if (screenLink && location.hash) {
+if (screenLink && guest && location.hash) {
   sessionStorage.setItem(
     roomKey,
     JSON.stringify({ code, token: location.hash.slice(1), display: true }),
   );
   history.replaceState(null, "", location.pathname + location.search);
 }
-const auth = JSON.parse(sessionStorage.getItem(roomKey) || "null");
+const phoneLink =
+  guest &&
+  /^[A-Z]{5}$/.test(code) &&
+  (params.has("host") || params.has("recover"));
+const auth = phoneLink
+  ? null
+  : JSON.parse(sessionStorage.getItem(roomKey) || "null");
 let busy = false,
   last = "",
   state,
@@ -34,8 +40,95 @@ function toast(msg) {
   toastTimer = setTimeout(() => ($("#toast").hidden = true), 3500);
 }
 $("#help").onclick = () => $("#rules").showModal();
-$(".close").onclick = () => $("#rules").close();
+for (const close of document.querySelectorAll("dialog .close"))
+  close.onclick = () => close.closest("dialog").close();
 $("#zoom").onclick = () => $("#zoom").close();
+$("#suggest").onclick = () => {
+  $("#feedback [role=status]").textContent = "";
+  $("#feedback").showModal();
+};
+$("#feedback form").onsubmit = async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const send = form.querySelector("button");
+  const message = form.elements.message.value.trim();
+  const status = $("#feedback [role=status]");
+  if (!message) {
+    status.textContent = "Write your idea first.";
+    return;
+  }
+  if (send.disabled) return;
+  send.disabled = true;
+  status.textContent = "Sending…";
+  try {
+    // Send only the suggestion, without the room credentials or nickname.
+    const res = await fetch("/api/guest/feedback", {
+      method: "POST",
+      credentials: "omit",
+      redirect: "error",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message }),
+      signal: AbortSignal.timeout(12000),
+    });
+    const result = await res.json();
+    if (!res.ok || !result.ok) throw Error(result.error || "Try again.");
+    form.reset();
+    $("#feedback").close();
+    toast("Thanks! Your feature request was sent.");
+  } catch (err) {
+    status.textContent = err.message;
+  } finally {
+    send.disabled = false;
+  }
+};
+$("#inbox-button").onclick = () => {
+  $("#inbox").showModal();
+  loadIdeas(false);
+};
+$("#ideas-new").onclick = () => loadIdeas(false);
+$("#ideas-archived").onclick = () => loadIdeas(true);
+let inboxLoad = 0;
+async function loadIdeas(archived, before, change = {}) {
+  const serial = ++inboxLoad;
+  const list = $("#ideas"),
+    status = $("#inbox [role=status]");
+  $("#ideas-new").classList.toggle("active", !archived);
+  $("#ideas-archived").classList.toggle("active", archived);
+  list.innerHTML = "";
+  status.textContent = "Loading…";
+  try {
+    const { items, more } = await api("inbox", { archived, before, ...change });
+    if (serial !== inboxLoad) return;
+    status.textContent = items.length
+      ? ""
+      : archived
+        ? "No archived requests."
+        : "No open requests.";
+    list.innerHTML =
+      items
+        .map(
+          (idea) =>
+            `<article><small>${esc(new Date(idea.created).toLocaleString())}</small>
+       <p>${esc(idea.message)}</p>
+       <button class="quiet" data-idea="${idea.id}">${archived ? "Restore" : "Archive"}</button></article>`,
+        )
+        .join("") +
+      (before ? '<button class="quiet" id="newest">Newest</button>' : "") +
+      (more ? '<button class="quiet" id="older">Older</button>' : "");
+    for (const button of list.querySelectorAll("[data-idea]"))
+      button.onclick = () =>
+        loadIdeas(archived, before, {
+          id: Number(button.dataset.idea),
+          archive: !archived,
+        });
+    if ($("#older"))
+      $("#older").onclick = () => loadIdeas(archived, items.at(-1).id);
+    if ($("#newest")) $("#newest").onclick = () => loadIdeas(archived);
+    $("#inbox").scrollTop = 0;
+  } catch (err) {
+    if (serial === inboxLoad) status.textContent = err.message;
+  }
+}
 async function api(path, data = {}) {
   const res = await fetch((guest ? "/api/guest/" : "/api/") + path, {
     method: "POST",
@@ -80,9 +173,18 @@ function filters() {
 }
 function home(host = false) {
   const claiming = !guest && !host && params.has("host") && code;
+  const recovering = params.has("recover");
   const name =
     $("[name=name]")?.value || localStorage.getItem("nickname") || "";
   main.innerHTML = `<h1>Promptionary</h1><p class="tagline">Prompt an AI. Make a picture. Win the room.</p>
+ ${
+   phoneLink
+     ? `<section class="card phone-link">
+   <h3>${recovering ? "Reconnect host phone" : "Hosting this room?"}</h3>
+   <p>Only the host needs to sign in with the account that created room ${esc(code)}.</p>
+   <a class="primary" href="/?room=${encodeURIComponent(code)}&amp;${recovering ? "recover" : "host"}=1">Sign in as host →</a></section>`
+     : ""
+ }
  <form class="card">${claiming ? "<h3>Join on your host phone</h3>" : guest ? "<h3>Join as a guest</h3>" : `<div class="tabs"><button type="button" class="${host ? "" : "active"}" id="join">Join game</button><button type="button" class="${host ? "active" : ""}" id="create">Host game</button></div>`}
  ${host ? `<label class="check mode"><input type="checkbox" name="display">Use this screen as display only</label><small id="device"></small>` : ""}
  <label>Nickname<input required maxlength="18" name="name" placeholder="Pick a fun name" value="${esc(name)}" autocomplete="off"></label>
@@ -128,7 +230,7 @@ function home(host = false) {
       const input = $("[name=name]");
       input.disabled = input.parentElement.hidden = display.checked;
       $("#device").textContent = display.checked
-        ? "Scan the host QR with your phone and sign in with the same Google account to play."
+        ? "Scan the QR with your phone and tap Sign in as host. Guests can join without signing in."
         : "You’ll play here. Mirroring this screen shows your prompt and vote. Use a separate display for the TV.";
     };
     display.onchange();
@@ -151,11 +253,31 @@ function home(host = false) {
     try {
       const result = await api(host ? "create" : "join", b);
       if (b.name) localStorage.setItem("nickname", b.name);
-      sessionStorage.setItem(seatPrefix + result.code, JSON.stringify(result));
-      location.assign((guest ? "/play" : "/") + "?room=" + result.code);
+      enterRoom(result);
     } catch (err) {
       toast(err.message);
       busy = false;
+    }
+  };
+}
+function enterRoom(result) {
+  sessionStorage.setItem(seatPrefix + result.code, JSON.stringify(result));
+  location.assign((guest ? "/play" : "/") + "?room=" + result.code);
+}
+function recoverPhone() {
+  main.innerHTML = `<h1>Promptionary</h1><section class="card">
+    <h3>Rejoin room ${esc(code)} as host</h3>
+    <p>You’ll keep your seat, score and submitted answers. The previous phone session will close.</p>
+    <button class="primary" id="recover">Reconnect this phone</button>
+    <p role="status"></p></section>`;
+  $("#recover").onclick = async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      enterRoom(await api("recover", { code }));
+    } catch (err) {
+      $("main [role=status]").textContent = err.message;
+      button.disabled = false;
     }
   };
 }
@@ -185,7 +307,7 @@ function tick() {
   // out of time: send what's typed (the server allows a few seconds' grace)
   if (state?.auto && left <= 0 && $("#entry") && !sent) {
     sent = true;
-    if ($("textarea").value.trim()) $("#entry").requestSubmit();
+    if ($("#entry textarea").value.trim()) $("#entry").requestSubmit();
   }
 }
 setInterval(tick, 250);
@@ -216,7 +338,7 @@ async function update(path = "state", data = {}) {
       players:
         state.display && state.phase === "write"
           ? state.players
-          : state.players.map((p) => p.name),
+          : state.players.map((p) => [p.name, p.id]),
       entries: state.entries.map((e) => e.id),
     });
     if (key !== last) {
@@ -230,6 +352,14 @@ async function update(path = "state", data = {}) {
       const draft = sameTurn ? $("#entry textarea")?.value : undefined;
       const files = sameTurn && $("[name=file]")?.files;
       render(state);
+      if (
+        $("#controls").open &&
+        !showingPhone &&
+        (previous?.phase !== state.phase ||
+          previous?.players.map((p) => p.id).join() !==
+            state.players.map((p) => p.id).join())
+      )
+        showPlayers();
       if (
         draft !== undefined &&
         $("#entry textarea") &&
@@ -290,7 +420,9 @@ async function update(path = "state", data = {}) {
       location.replace(guest ? location.href : "/");
       return;
     }
-    toast(err.message);
+    if (path === "kick" && $("#controls").open)
+      $("#controls [role=status]").textContent = err.message;
+    else toast(err.message);
   } finally {
     busy = false;
   }
@@ -319,6 +451,65 @@ function inviteLink(s) {
 }
 function roomCode(s) {
   return `<small class="join-at">Enter this code at <strong>${esc(location.host)}/play</strong></small><div class="code">${s.code}</div>`;
+}
+let showingPhone = false;
+function manageRoom() {
+  showPlayers();
+  $("#controls").showModal();
+}
+function showPlayers() {
+  showingPhone = false;
+  const list = $("#players");
+  const status = $("#controls [role=status]");
+  status.textContent = "";
+  const { players, phase, code } = state;
+  list.innerHTML =
+    `<div class="seat"><strong>♛ ${esc(players[0].name)}</strong>
+    <button id="phone" class="quiet">Reconnect host phone</button></div>` +
+    players
+      .slice(1)
+      .map(
+        (p, i) => `<div class="seat"><strong>${esc(p.name)}</strong>
+      <button class="quiet" data-remove="${i + 1}" aria-label="Remove ${esc(p.name)}">Remove</button></div>`,
+      )
+      .join("");
+  $("#phone").onclick = () => {
+    status.textContent = "";
+    showingPhone = true;
+    const url = location.origin + "/play?room=" + code + "&recover=1";
+    list.innerHTML = `<h3>Reconnect host phone</h3>
+      <div class="qr">${qr(url)}</div>
+      <p>Scan and tap <b>Sign in as host</b>. Use the account that created this room. Your seat and score stay the same.</p>
+      <button class="quiet" id="back-players">Back to players</button>`;
+    $("#back-players").onclick = showPlayers;
+  };
+  for (const remove of list.querySelectorAll("[data-remove]"))
+    remove.onclick = () => {
+      status.textContent = "";
+      const player = players[Number(remove.dataset.remove)];
+      const warning =
+        phase === "lobby"
+          ? "This frees the seat and nickname. They can join again with the room code."
+          : players.length <= 3
+            ? "This ends the current game and returns everyone else to the lobby because fewer than three players will remain."
+            : "This removes their pictures and disconnects them for the rest of the game.";
+      list.innerHTML = `<p>Remove <b>${esc(player.name)}</b>?</p><p>${warning}</p>
+        <div class="links"><button id="cancel-remove" class="quiet">Cancel</button>
+        <button id="confirm-remove" class="quiet">Remove player</button></div>`;
+      $("#cancel-remove").onclick = showPlayers;
+      $("#cancel-remove").focus();
+      $("#confirm-remove").onclick = async (event) => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        const result = await update("kick", {
+          playerId: player.id,
+          phase,
+          endGame: phase !== "lobby" && players.length <= 3,
+        });
+        if (result) status.textContent = player.name + " was removed.";
+        button.disabled = false;
+      };
+    };
 }
 async function copyLink(link, label) {
   try {
@@ -513,15 +704,15 @@ function picture(e, i) {
 function displayLobby(s) {
   const waiting = !s.players.length;
   const link = waiting
-    ? location.origin + "/?room=" + s.code + "&host=1"
+    ? location.origin + "/play?room=" + s.code + "&host=1"
     : inviteLink(s);
   return `<div class="tv-lobby">
     <div class="card ticket"><h2>${waiting ? "Host only" : "Scan to join"}</h2>
-    <div class="qr">${qr(link)}</div>${waiting ? "Scan to sign in" : roomCode(s)}</div>
+    <div class="qr">${qr(link)}</div>${waiting ? "Scan to connect your phone" : roomCode(s)}</div>
     <section><h1>Promptionary</h1><small>${questionLabel(s)}</small>
     ${
       waiting
-        ? `<h2>Grab your phone!</h2><p>Scan the code and sign in with the same Google account you used here.</p><p>Once you join, the QR code switches to a guest invite.</p>`
+        ? `<h2>Connect your phone</h2><p>Scan and tap <b>Sign in as host</b>. Use the same Google account you used here.</p><p>Guests can join without signing in once you’re connected.</p>`
         : `<h2>${s.players.length} / 8 players</h2>
     <div class="lineup">${s.players.map((p, i) => `<div>${i === 0 ? "♛&nbsp;" : ""}${esc(p.name)}</div>`).join("")}</div>
     <p>${s.players.length < 3 ? "At least 3 players to start" : "Start the game on the host’s phone"}</p>`
@@ -575,6 +766,18 @@ function renderDisplay(s, question) {
           },
         );
     }
+  }
+  if (s.players.length && (s.canManage || screenLink)) {
+    const button = document.createElement("button");
+    button.className = "quiet";
+    button.id = "manage";
+    button.textContent = s.canManage ? "Manage room" : "Host sign-in";
+    if (s.canManage) button.onclick = manageRoom;
+    else if (guest)
+      button.onclick = () => location.assign("/?room=" + s.code + "&screen=1");
+    else
+      button.onclick = () => toast("Only the room creator can manage this TV.");
+    ($(".tv-lobby section") || main).append(button);
   }
 }
 // Keep all pictures mounted so the normal image loader can fill them even
@@ -730,11 +933,13 @@ function render(s) {
         ${generatorControls(s)}
         ${s.host && s.hostCloud ? sharing : ""}
         <div id="roster" class="roster"></div>
+        ${s.canManage ? '<button class="quiet" id="manage">Manage room</button>' : ""}
         <small>${s.auto ? "AI draws · 60s per prompt" : "3 min per picture"} · ${questionLabel(s)} · ${s.layout === "gallery" ? "Gallery" : "Classic"}</small>
         ${startControls(s, "Start game")}
         ${s.host ? "" : `<details class="invite"><summary>Invite friends</summary>${sharing}</details>`}
       </div>`;
     $("#copy").onclick = () => copyLink(invite, "Invite link");
+    if ($("#manage")) $("#manage").onclick = manageRoom;
     if ($("#tv-link"))
       $("#tv-link").onclick = () =>
         copyLink(
@@ -915,7 +1120,9 @@ async function compress(file) {
   bitmap.close();
   return canvas.toDataURL("image/jpeg", 0.8).split(",")[1];
 }
-if (auth) {
+if (!guest && params.has("recover") && /^[A-Z]{5}$/.test(code)) {
+  recoverPhone();
+} else if (auth) {
   update();
   setInterval(() => update(), 2400);
 } else if (screenLink) {
@@ -925,6 +1132,7 @@ if (auth) {
   api("config")
     .then((c) => {
       options = c;
+      $("#inbox-button").hidden = !c.admin;
       filters();
       online = c.online;
       const generation = $("[name=generation]");
