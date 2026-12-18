@@ -32,9 +32,25 @@ const html =
   "\n<!--" +
   licenses +
   "-->";
+const photos = JSON.parse(read("photos.json"));
+const assets = Object.fromEntries(
+  photos.map(({ id }) => [
+    id,
+    fs.readFileSync("photos/" + id + ".jpg", "base64"),
+  ]),
+);
 export const script = read("worker.js")
+  .replace(
+    /import .* from ['"]\.\/photos.js['"];?/,
+    () =>
+      "const photos=" +
+      JSON.stringify(photos) +
+      ",assets=" +
+      JSON.stringify(assets) +
+      ";",
+  )
   .replace(/import .* from ['"]\.\/cards.js['"];?/, () =>
-    read("cards.js").replace("export const", "const"),
+    read("cards.js").replaceAll("export const", "const"),
   )
   .replace(
     /import .* from ['"]\.\/page.js['"];?/,

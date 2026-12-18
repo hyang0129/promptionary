@@ -11,7 +11,7 @@ import sharp from "sharp";
 import { options } from "../dev.js";
 
 const image = "/9j/AA==";
-async function room(t, config = options) {
+async function room(t, config = options, settings = {}) {
   const mf = new Miniflare(config);
   t.after(() => mf.dispose());
   const url = String(await mf.ready);
@@ -24,7 +24,7 @@ async function room(t, config = options) {
     return r.ok ? r.json() : r.status;
   }
   const guest = (action, body) => post("guest/" + action, body);
-  const host = await post("create", { name: "A" });
+  const host = await post("create", { name: "A", ...settings });
   const { code } = host;
   const { invite, displayToken } = await post("state", host);
   const seats = [host];
@@ -107,7 +107,7 @@ test("one private code per seat, Cloud and manual players finish five questions 
   }
   assert.equal(await guest("task", { ...aGen, claim: "late" }), 410);
   // No generator heartbeat should make the shared runner appear online.
-  assert.deepEqual(await guest("config"), { online: false });
+  assert.equal((await guest("config")).online, false);
   for (let q = 0; q < 5; q++) {
     const states = await Promise.all(seats.map((seat) => guest("state", seat)));
     assert.ok(
@@ -206,7 +206,7 @@ test("a full room can draw concurrently without feeding the shared runner", asyn
     );
   }
   assert.equal((await post("state", host)).entries.length, 8);
-  assert.deepEqual(await guest("config"), { online: false });
+  assert.equal((await guest("config")).online, false);
   const claim = await fetch(url + "api/vm/claim", {
     method: "POST",
     headers: {
@@ -245,8 +245,13 @@ test("deadlines discard expired codes and jobs even before the next browser poll
       };
     `,
   });
-  const { pairing } = await guest("connect", host);
+  const { pairing, pairingUntil, now } = await guest("connect", host);
+  assert.equal(pairingUntil - now, 300000);
   assert.equal(await guest("pair", { code, pin: pairing, jump: 300001 }), 403);
+  const expired = await guest("state", host);
+  assert.equal(expired.generator, "expired");
+  assert.equal(expired.pairing, undefined);
+  assert.equal(expired.pairingUntil, undefined);
   const gen = await pair(host);
   await post("start", host);
   await draw(host, "too late");
@@ -257,6 +262,7 @@ test("deadlines discard expired codes and jobs even before the next browser poll
   );
   const s = await post("state", host);
   assert.equal(s.step, 1);
+  assert.equal(s.missed, true);
   assert.equal(s.draft, undefined);
   assert.equal(s.generator, "offline");
   assert.deepEqual(await guest("task", { ...gen, claim: "next" }), {
@@ -296,8 +302,10 @@ test(
   },
 );
 
-test("the served helper pairs, waits, converts a PNG, delivers it, and stops on disconnect", async (t) => {
-  const { url, host, post, guest, seats, code, draw } = await room(t);
+test("the served helper pairs, loads the illustrated setup, converts a PNG and delivers it", async (t) => {
+  const { url, host, post, guest, seats, code, draw } = await room(t, options, {
+    mode: "pictures",
+  });
   const dir = await mkdtemp(join(process.cwd(), "dist", "helper-"));
   t.after(() => rm(dir, { force: true, recursive: true }));
   const helper = await (await fetch(url + "api/guest/generator.mjs")).text();
@@ -324,6 +332,13 @@ test("the served helper pairs, waits, converts a PNG, delivers it, and stops on 
   await draw(seat, "a tiny snail");
   const job = await run(["wait"]);
   assert.equal(job.prompt, "a tiny snail");
+  const card = await guest("state", seat);
+  assert.equal(job.question, card.question);
+  assert.equal(job.reference, "setup-" + card.photo.id + ".jpg");
+  assert.deepEqual(
+    await readFile(join(dir, job.reference)),
+    await readFile("photos/" + card.photo.id + ".jpg"),
+  );
   // Simulate losing stdout when wait exits immediately in a Cloud shell.
   const recovered = await run(["wait"]);
   assert.equal(recovered.id, job.id);

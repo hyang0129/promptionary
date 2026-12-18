@@ -3,16 +3,19 @@ import assert from "node:assert/strict";
 import { Miniflare } from "miniflare";
 import { options } from "../dev.js";
 import { generate, runOne, client } from "../runner.js";
-import { cards } from "../cards.js";
+import { cards, partyCards } from "../cards.js";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 
-test("100 unique cards", () => {
+test("two distinct decks of 100 short questions, one blank per Party Blanks card", () => {
   assert.equal(cards.length, 100);
-  assert.equal(new Set(cards.map((q) => q.trim().toLowerCase())).size, 100);
-  assert.ok(cards.every((q) => q.length <= 140));
+  assert.equal(partyCards.length, 100);
+  const all = [...cards, ...partyCards];
+  assert.equal(new Set(all.map((q) => q.trim().toLowerCase())).size, 200);
+  assert.ok(all.every((q) => q.length <= 140));
+  for (const q of partyCards) assert.match(q, /^[^_]*___[^_]*$/);
 });
 
 test("5-question game: prompts generate in order, vote question by question, thin questions skipped, rematch", async (t) => {
@@ -39,6 +42,8 @@ test("5-question game: prompts generate in order, vote question by question, thi
   for (let game = 0; game < 2; game++) {
     let s = await call("start", { ...host, question: "injected" });
     assert.equal(s.phase, "write");
+    assert.equal(s.layout, "classic");
+    assert.equal(s.textDeck, "original");
     const questions = [];
     // round-robin, as a real room fills in
     for (let step = 0; step < 5; step++)
@@ -119,6 +124,9 @@ test("Codex CLI isolation, image conversion and hard cutoff", async (t) => {
 set -e
 test -z "${"$"}RUNNER_SECRET"
 test -z "${"$"}OPENAI_API_KEY"
+test "$3" = "--image"
+test -f "$4"
+test "$(basename "$4")" = "p101.jpg"
 cat >/dev/null
 id=11111111-1111-1111-1111-111111111111
 dir="$CODEX_HOME/generated_images/$id"
@@ -129,7 +137,7 @@ echo '{"type":"thread.started","thread_id":"11111111-1111-1111-1111-111111111111
     { mode: 0o700 },
   );
   const result = await generate(
-    { deadline: Date.now() + 10000 },
+    { deadline: Date.now() + 10000, photo: "p101" },
     { home, binary },
   );
   assert.ok(result.startsWith("/9j/"));
@@ -286,7 +294,7 @@ test("display room: the host plays on a phone, the TV can only watch", async (t)
       ? res.headers.get("content-type")
       : res.json();
   };
-  const screen = await post("create", { display: true });
+  const screen = await post("create", { display: true, layout: "gallery" });
   const { code } = screen;
   const state = () => post("state", screen);
   const empty = await state();
@@ -302,12 +310,14 @@ test("display room: the host plays on a phone, the TV can only watch", async (t)
   const host = await post("join", { code, name: "Host" });
   const lobby = await post("state", host);
   assert.equal(lobby.host, true);
+  assert.equal(lobby.layout, "gallery");
   assert.equal(lobby.displayToken, screen.token);
   const { invite } = lobby;
   const join = (name) => post("guest/join", { code, invite, name });
   const players = [host, await join("B"), await join("C")];
   const guest = await post("guest/state", players[1]);
   assert.equal(guest.host, false);
+  assert.equal(guest.layout, "gallery");
   assert.equal(guest.displayToken, undefined);
   assert.equal((await state()).players.length, 3);
   assert.equal(await post("start", { code, token: invite }), 401);
@@ -343,6 +353,7 @@ test("display room: the host plays on a phone, the TV can only watch", async (t)
   for (let q = 0; q < 5; q++) {
     const vote = await post("guest/state", screen);
     assert.equal(vote.phase, "vote");
+    assert.equal(vote.layout, "gallery");
     assert.equal(vote.host, false);
     assert.equal(vote.mine, undefined);
     assert.equal(vote.vote, undefined);
@@ -368,4 +379,124 @@ test("display room: the host plays on a phone, the TV can only watch", async (t)
   assert.equal((await post("rules", host)).phase, "rules");
   assert.equal((await post("start", host)).phase, "write");
   assert.equal((await state()).step, 0);
+  assert.equal((await post("guest/state", players[1])).layout, "gallery");
+});
+
+test("host deck choices, mixed hands, rematches and runner agreement", async (t) => {
+  const mf = new Miniflare(options);
+  t.after(() => mf.dispose());
+  const url = String(await mf.ready);
+  const call = async (path, body = {}) => {
+    const res = await fetch(url + "api/" + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return res.ok ? res.json() : res.status;
+  };
+  const vm = client(url, "local-runner");
+  await vm("ping");
+  const { default: photos } = await import("../photos.json", {
+    with: { type: "json" },
+  });
+  assert.equal(photos.length, 100);
+  for (const field of ["id", "question", "subject"])
+    assert.equal(new Set(photos.map((x) => x[field])).size, 100);
+  const unique = new Set();
+  // A host can pick any one pack and one format for a complete game.
+  const formats = new Set(photos.map((p) => p.format));
+  assert.equal(formats.size, 4);
+  for (const pack of new Set(photos.map((p) => p.pack)))
+    for (const format of formats)
+      assert.ok(
+        photos.filter((p) => p.pack === pack && p.format === format).length >=
+          5,
+        pack + " " + format,
+      );
+
+  assert.deepEqual(
+    new Set(photos.map((p) => p.pack)),
+    new Set(["Famous People", "Recent Events", "Memes"]),
+  );
+  for (const p of photos) {
+    assert.ok(p.subject && p.format);
+    assert.equal(
+      !!p.source?.startsWith("https://"),
+      p.pack === "Recent Events",
+    );
+    const response = await fetch(url + "api/guest/photo/" + p.id + ".jpg");
+    assert.equal(response.headers.get("content-type"), "image/jpeg");
+    const image = Buffer.from(await response.arrayBuffer());
+    const meta = await sharp(image).metadata();
+    unique.add(
+      Buffer.from(await crypto.subtle.digest("SHA-256", image)).toString("hex"),
+    );
+    assert.ok(meta.width >= 300 && meta.height === meta.width);
+  }
+  assert.equal(unique.size, 100);
+  assert.equal(
+    await call("create", { mode: "pictures", name: "A", packs: [] }),
+    400,
+  );
+  for (const [mode, requested, expected, n] of [
+    ["text", "party", "party", 0],
+    ["mixed", "party", "party", 2],
+    ["mixed", "original", "original", 2],
+    ["pictures", "party", "original", 5],
+    ["text", "unknown", "original", 0],
+  ]) {
+    const host = await call("create", {
+      mode,
+      textDeck: requested,
+      name: "A",
+      auto: true,
+      packs: ["Famous People"],
+      layout: "gallery",
+    });
+    const players = [host];
+    for (const name of ["B", "C"])
+      players.push(await call("join", { code: host.code, name }));
+    const deck = expected === "party" ? partyCards : cards;
+    const asked = new Set();
+    for (let game = 0; game < 2; game++) {
+      await call("start", { ...host, textDeck: "original" });
+      let seen = 0;
+      for (let step = 0; step < 5; step++) {
+        const states = await Promise.all(players.map((p) => call("state", p)));
+        const s = states[0];
+        assert.equal(s.mode, mode);
+        assert.ok(!asked.has(s.question));
+        asked.add(s.question);
+        if (s.photo) {
+          assert.equal(s.photo.pack, "Famous People");
+          assert.equal(s.question, s.photo.question);
+          seen++;
+        } else assert.ok(deck.includes(s.question));
+        for (const [i, p] of players.entries()) {
+          assert.equal(states[i].textDeck, expected);
+          assert.equal(states[i].question, s.question);
+          assert.deepEqual(states[i].photo, s.photo);
+          await call("submit", { ...p, step, prompt: "comic", photo: "p999" });
+          const claim = await vm("claim");
+          assert.equal(claim.photo, s.photo?.id);
+          assert.equal(claim.question, s.question);
+          await vm("result", { id: claim.id, image: "/9j/AA==" });
+        }
+      }
+      assert.equal(seen, n);
+      for (let i = 0; i < 5; i++) {
+        const s = await call("state", host);
+        assert.equal(s.phase, "vote");
+        for (const p of players) {
+          const { mine } = await call("state", p);
+          await call("vote", {
+            ...p,
+            id: s.entries.find((e) => e.id !== mine).id,
+          });
+        }
+        assert.deepEqual((await call("state", host)).photo, s.photo);
+        await call("start", host);
+      }
+    }
+  }
 });

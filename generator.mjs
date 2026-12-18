@@ -54,6 +54,23 @@ async function jpeg(path) {
   throw Error("Picture too large.");
 }
 
+// A Picture Party card can refer only to a published deck illustration.
+async function reference(origin, id) {
+  if (!/^p\d{3}$/.test(id)) throw Error("Invalid illustration.");
+  const res = await fetch(new URL("/api/guest/photo/" + id + ".jpg", origin), {
+    redirect: "error",
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok || res.headers.get("content-type") !== "image/jpeg")
+    throw Error("Could not load the illustration. Retry wait.");
+  const name = "setup-" + id + ".jpg";
+  await writeFile(
+    new URL(name, import.meta.url),
+    new Uint8Array(await res.arrayBuffer()),
+  );
+  return name;
+}
+
 async function run() {
   if (action === "pair") {
     const { origin, protocol, hostname } = new URL(arg);
@@ -81,6 +98,7 @@ async function run() {
   if (action === "wait") {
     for (;;) {
       const job = await post(origin, "task", { code, secret, claim });
+      if (job.photo) job.reference = await reference(origin, job.photo);
       if (!job.idle) return job;
       await sleep(3000);
     }

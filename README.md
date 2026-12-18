@@ -1,6 +1,6 @@
 # Promptionary
 
-[Play in your browser](https://promptionary.hooong-yang.workers.dev) · 3–8 players · 5 questions a game · 100 questions
+[Play in your browser](https://promptionary.hooong-yang.workers.dev) · 3–8 players · 5 questions a game · 2 decks of 100 text cards and 100 illustrated setups
 
 Everyone sees the same question, like **What’s just outside the frame of this luxury rental listing?** You write an image prompt. The room votes on the anonymous pictures, then finds out who wrote what.
 
@@ -17,14 +17,30 @@ Everyone sees the same question, like **What’s just outside the frame of this 
 One Cloud task draws your five answers. You write prompts and vote in the game. Players who prefer to upload their own pictures can play in the same room. This works with the shared runner offline.
 
 1. Host an upload game. If **Use the shared Codex runner** appears, uncheck it. Join on your phone as usual.
-2. Tap **Connect Codex** and **Copy Codex task**. Paste it into a fresh [Codex Cloud task](https://learn.chatgpt.com/docs/cloud) and send. Keep the copied text private. It contains a single-use pairing code valid for five minutes.
+2. Tap **Copy instructions**, then **Open Codex**. Paste into a new [Cloud task](https://learn.chatgpt.com/docs/cloud) and send. If asked, choose the default environment. The instructions contain a private, single-use code valid for five minutes. If it expires, tap **Copy new instructions** and use the new text.
 3. Return to the same game tab. Wait for **Your Codex is connected** before starting the first question. Each player connects separately, including the host. A shared display cannot pair.
-4. Write your prompt and tap **Draw & submit** early enough for generation to finish. The next question appears when the picture arrives. **Upload myself** disconnects the task and keeps your prompt. If the task stops, reconnect or upload manually before time runs out.
+4. Write your prompt and tap **Draw & submit** early enough for generation to finish. For an illustrated question, the helper supplies the picture automatically. The next question appears when the result arrives. **Upload myself** disconnects the task and keeps your prompt. If the task stops, reconnect or upload manually before time runs out.
 5. Pair again on the rules screen for a rematch. The previous task loses access at the end of your writing phase.
 
 This is experimental. Use a Cloud environment with [built-in image generation](https://learn.chatgpt.com/docs/image-generation), Node 24.14 or newer, curl, npm access and HTTPS access to the game host. Generation uses your account's allowance. If Codex needs approval or pauses, check the Cloud task. No API key, shared runner credentials or MCP installation is required.
 
 The copied task asks Codex to fetch [generator.mjs](generator.mjs) from the game's guest route, verify its SHA-256 and install Sharp in a fresh directory. The helper exchanges the code for a private, seat-specific credential stored in `.promptionary-session`. It polls for your submitted answer, then Codex draws and uses the helper to return a bounded JPEG. Your card, answer and generated image may remain in your own Cloud task after game cleanup. Use a fresh task without unrelated files or secrets.
+
+## Text decks
+
+In **Host game**, choose **Text** or **Mixed**, then pick a **Text deck**. Everyone in the room uses the same deck, including on rematches.
+
+- **Original** is the default. Play the original 100 open questions and visual challenges.
+- **Party Blanks** has 100 new, family-friendly fill-ins inspired by Cards Against Humanity topics. Each one leaves the visual punchline to you. For example, “I’m brushing my teeth. My reflection is busy ___.” See the [selection notes and source index](PARTY.md).
+
+**Mixed** draws three cards from the chosen deck and two illustrations. **Picture Party** only uses illustrations, so the text deck selector is hidden.
+
+## Player layouts
+
+Choose a layout under **Host game** before creating the room. It applies to everyone’s voting and reveal screens, including rematches. The shared TV keeps its full gallery and matching picture numbers.
+
+- **Classic** (default) lets players scroll through pictures and vote underneath each one.
+- **Gallery** shows a grid. Tap a picture, use the arrows to compare, then press **Vote for #** to lock your vote. The reveal opens on a top-scoring picture. Tap names to read each prompt, or open **Standings** to see totals.
 
 ## Play on a TV
 
@@ -53,7 +69,7 @@ npm run dev
 Open http://127.0.0.1:3000 in three separate tabs. Locally every tab is signed in as `dev@local` (DEV_EMAIL in dev.js). Changes require restarting the local emulator. Tests use Miniflare with SQLite Durable Objects and a simulated Codex executable. No AI credentials or live generations are involved.
 
 - `public/` contains the HTML, CSS, illustrations and browser code. Fonts are embedded at build time with their OFL licenses.
-- `cards.js` contains the question deck. The server chooses every question.
+- `cards.js` contains both text decks. The server chooses every question.
 - `worker.js` serves the game and routes requests to a SQLite Durable Object. A single coordinator handles room state, short-lived JPEGs and the VM queue for this small deployment. Clients poll every 2.4 seconds. For larger traffic, split rooms across objects and move images to object storage.
 - `runner.js` is the outbound-only Linux worker. See [runner setup](RUNNER.md).
 - [Round ideas](ROUNDS.md) covers future playtests.
@@ -63,3 +79,22 @@ Open http://127.0.0.1:3000 in three separate tabs. Locally every tab is signed i
 Run `npm run build` to produce a single module at `dist/worker.mjs`. The module includes all static assets. Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in your shell with Worker edit access. Run `npm run deploy` to update the existing Worker. Each deploy starts a fresh game object, so rooms open at the time end; deploy between games. Use `npm run deploy -- --first` only for a new Worker to apply the initial SQLite migration. Enable the workers.dev route or add a custom domain in Workers & Pages → promptionary → Settings → Domains & Routes. The browser uses same-origin API paths and builds invites from the current domain.
 
 The deployment script preserves Worker secrets: RUNNER_SECRET, ACCESS_TEAM (`shiny-queen-3ffa.cloudflareaccess.com`) and ACCESS_AUD (the promptionary Access app's AUD tag). Without both ACCESS values every API call is refused. A second Access app on `/api/vm` bypasses sign-in for the runner, which RUNNER_SECRET guards. Never commit credentials, host keys or Codex auth files.
+
+## Picture rounds
+
+In **Host game**, choose **Mixed** or **Picture Party**. Expand **Choose packs and formats** to narrow the illustration pool. Choices apply to all seats and rematches. Choose any combination of **Famous People** (48), **Recent Events** (26) and **Memes** (26). Recent Events is a curated 2026 selection. The scenarios are fictional.
+
+Tap the reference to enlarge it, read event background or save it. In upload mode attach the saved illustration to the copied prompt in your generator. In automatic mode the runner attaches the corresponding bundled JPEG. The output is a new fictional frame. Precise pixel preservation and a consistent likeness are not guaranteed.
+
+### Card selection
+
+Use recognizable references with a clear subject at phone size. Give the player enough context to play without identifying the person. Choose a format by the joke the player supplies.
+
+- **What happens next?** Freeze an action or set one in motion in the question. Leave multiple possible visual consequences.
+- **Zoom out** uses a tight frame. Ask for an unexpected setting or a second subject outside it.
+- **Fill the blank** gives the player an open slot in a written setup next to a picture. The completed image shows their answer.
+- **Replace it** identifies a visible prop or feature to swap while preserving the rest of the scene.
+
+Use playful fictional setups. Avoid tragedy, accusations and invented news claims. Review topical cards for stale references when refreshing the deck. Give each new reference a fresh ID in [photos.json](photos.json) and put a square JPEG in photos/. The deck uses original AI illustrations. For Recent Events, link the event background separately. Keep the subject mid-action and the answer out of frame. Check the art alongside the question at phone size before publishing.
+
+Update the runner checkout and restart its service before publishing a deck change. Test with `npm test` and `npm run build`.

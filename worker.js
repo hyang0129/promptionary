@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
-import { cards } from "./cards.js";
+import { photos, assets } from "./photos.js";
+import { cards, partyCards } from "./cards.js";
 import { home, generator } from "./page.js";
 
 const json = (data) =>
@@ -42,11 +43,41 @@ const connected = (g, now) => g?.secret && now - g.seen < 30000;
 function generatorStatus(player, now) {
   const g = player?.generator;
   if (player?.drawFailed) return "failed";
+  if (g?.expired) return "expired";
   if (!g?.secret) return;
   if (g.job?.claim) return "drawing";
   if (!connected(g, now)) return "offline";
   return g.job ? "queued" : "connected";
 }
+const subjects = (field) => [...new Set(photos.map((p) => p[field]))];
+const pictureOptions = {
+  packs: subjects("pack"),
+  formats: subjects("format"),
+  counts: photos.map((p) => [p.pack, p.format]),
+};
+function deal(r) {
+  const count = r.mode === "pictures" ? QUESTIONS : r.mode === "mixed" ? 2 : 0;
+  const textPool = r.textDeck === "party" ? partyCards : cards;
+  const pool = photos.filter(
+    (p) => r.packs?.includes(p.pack) && r.formats?.includes(p.format),
+  );
+  const hand = [];
+  for (let i = 0; i < QUESTIONS; i++) {
+    const picture = i < count;
+    const key = picture ? "photoDeck" : "deck";
+    if (!r[key]?.length) {
+      // At a deck boundary, put cards already dealt this round at the bottom.
+      const fresh = shuffle(picture ? pool.map((p) => p.id) : [...textPool]);
+      r[key] = [
+        ...fresh.filter((x) => hand.includes(x)),
+        ...fresh.filter((x) => !hand.includes(x)),
+      ];
+    }
+    hand.push(r[key].pop());
+  }
+  r.questions = shuffle(hand);
+}
+const lookup = (id) => photos.find((p) => p.id === id);
 // Cloudflare Access (Google sign-in) fronts the site. Every API call but the runner's carries its signed JWT, checked here against
 // the team's certs: RS256, aud = ACCESS_AUD, iss, exp, nbf. Fail closed: without ACCESS_TEAM and ACCESS_AUD nobody is signed in,
 // except DEV_EMAIL, which only dev.js sets.
@@ -113,6 +144,18 @@ export default {
           "X-Content-Type-Options": "nosniff",
         },
       });
+    // Only published deck pictures live here. Player images require a seat.
+    const photo = pathname.match(/^\/api\/guest\/photo\/(p\d{3})\.jpg$/);
+    if (req.method === "GET" && photo && assets[photo[1]])
+      return new Response(
+        Uint8Array.from(atob(assets[photo[1]]), (c) => c.charCodeAt(0)),
+        {
+          headers: {
+            "Content-Type": "image/jpeg",
+            "Cache-Control": "public, max-age=86400",
+          },
+        },
+      );
     if (req.method === "GET" && (pathname === "/" || pathname === "/play"))
       return new Response(home, {
         headers: {
@@ -229,7 +272,8 @@ export class Party extends DurableObject {
   }
   advance(r, now) {
     const p = r.players;
-    for (const x of p) if (x.generator?.expires <= now) delete x.generator;
+    for (const x of p)
+      if (x.generator?.expires <= now) x.generator = { expired: true };
     if (r.phase === "write") {
       // a missed prompt is skipped; GRACE lets the browser's auto-submit at 0s land
       for (const x of p)
@@ -333,9 +377,12 @@ export class Party extends DurableObject {
         reject("Already drawing this picture.", 409);
       else {
         job.claim = claim;
+        const key = r.questions[x.step];
+        const photo = lookup(key);
         result = {
           id: job.id,
-          question: r.questions[x.step],
+          question: photo?.question ?? key,
+          photo: photo?.id,
           prompt: x.draft,
           remaining: x.stepUntil - now,
         };
@@ -408,7 +455,8 @@ export class Party extends DurableObject {
       this.sql("UPDATE jobs SET claimed=1 WHERE id=?", job.id);
       return json({
         id: job.id,
-        question: r.questions[i],
+        question: lookup(r.questions[i])?.question ?? r.questions[i],
+        photo: lookup(r.questions[i])?.id,
         prompt: e.prompt,
         deadline: job.deadline,
         remaining: job.deadline - now,
@@ -431,7 +479,7 @@ export class Party extends DurableObject {
       return json({ ok: true });
     }
     const online = now - this.online < 20000;
-    if (a === "config") return json({ online });
+    if (a === "config") return json({ online, ...pictureOptions });
     const name = clean(b.name, 18);
     let r;
     if (a === "create") {
@@ -445,6 +493,22 @@ export class Party extends DurableObject {
       )[0].n;
       if (count > 15) return json({ error: "Too many rooms. Try later." });
       if (b.auto && !online) reject("Runner offline. Try again in a moment.");
+      const mode = ["pictures", "mixed"].includes(b.mode) ? b.mode : "text";
+      const selected = (key) =>
+        pictureOptions[key].filter(
+          (x) =>
+            b[key] === undefined ||
+            (Array.isArray(b[key]) && b[key].includes(x)),
+        );
+      const packs = selected("packs"),
+        formats = selected("formats");
+      if (
+        mode !== "text" &&
+        photos.filter(
+          (p) => packs.includes(p.pack) && formats.includes(p.format),
+        ).length < (mode === "mixed" ? 2 : 5)
+      )
+        reject("Choose more packs or formats to fill the round.");
       let code;
       do {
         code = Array.from(
@@ -459,8 +523,15 @@ export class Party extends DurableObject {
         displayToken: id(),
         per: b.auto ? 60000 : 180000,
         auto: !!b.auto,
+        layout: b.layout === "gallery" ? "gallery" : "classic",
         expires: now + ttl,
-        deck: shuffle([...cards]),
+        mode,
+        textDeck:
+          mode !== "pictures" && b.textDeck === "party" ? "party" : "original",
+        packs,
+        formats,
+        deck: [],
+        photoDeck: [],
         order: [],
         invite: [...crypto.getRandomValues(new Uint8Array(16))]
           .map((n) => n.toString(16).padStart(2, "0"))
@@ -544,8 +615,7 @@ export class Party extends DurableObject {
       if (r.auto && !online) reject("Runner offline. Try again in a moment.");
       this.sql("DELETE FROM pictures WHERE room=?", r.code);
       this.sql("DELETE FROM jobs WHERE room=?", r.code);
-      if (r.deck.length < QUESTIONS) r.deck = shuffle([...cards]);
-      r.questions = r.deck.splice(-QUESTIONS);
+      deal(r);
       r.players = r.players.map(({ name, token, id, generator }) => ({
         name,
         token,
@@ -625,7 +695,14 @@ export class Party extends DurableObject {
             ...r.players.filter((x) => x.step === step).map((x) => x.stepUntil),
           )
         : me?.stepUntil;
+    const key = ["write", "wait", "vote", "reveal"].includes(r.phase)
+      ? r.questions[writing ? step : r.q]
+      : undefined;
+    const photo = lookup(key);
     return json({
+      mode: r.mode ?? "text",
+      textDeck: r.textDeck ?? "original",
+      photo,
       code: r.code,
       host,
       display,
@@ -634,16 +711,21 @@ export class Party extends DurableObject {
           ? r.displayToken
           : undefined,
       auto: r.auto,
+      layout: r.layout ?? "classic",
       phase: r.phase,
       q: r.q,
       total: QUESTIONS,
       step,
-      question: writing ? r.questions[step] : r.questions?.[r.q],
+      question: photo?.question ?? key,
       until: writing ? until : r.until,
       now,
       invite: r.phase === "lobby" && !r.creator ? r.invite : undefined,
       pairing: me?.generator?.pin,
+      pairingUntil: me?.generator?.expires,
       generator: generatorStatus(me, now),
+      missed:
+        (!r.auto && writing && me?.step > 0 && !me.entries[me.step - 1]) ||
+        undefined,
       draft: me?.draft,
       mine: me?.entries[r.q]?.job,
       vote: me?.vote,
