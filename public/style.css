@@ -838,3 +838,33 @@ small {
     font-size: 3vw;
   }
 }
+
+.generator {
+  margin: 16px auto;
+  background: #e9e1ff;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  padding: 12px;
+}
+.generator.ready {
+  background: #c5f5df;
+}
+.generator small {
+  color: var(--ink);
+}
+.generator > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+  margin: 9px 0 3px;
+}
+#connect,
+#copy-task {
+  background: var(--ink);
+  color: white;
+  box-shadow: 0 3px var(--purple);
+}
+.lobby .card:has(.generator) .qr svg {
+  width: min(48vw, 25vh, 220px);
+}

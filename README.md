@@ -8,9 +8,23 @@ Everyone sees the same question, like **What’s just outside the frame of this 
 
 1. Pick **Host game**. To play here, enter a nickname and create a room. For a TV, see below. Share the guest QR or invite link with friends. Signed-in players can also join by room code. Keep the host tab open.
 2. Tap **Start game** to show the rules, then **Start question 1** when everyone’s ready. Everyone gets the same 5 questions from a shuffled deck. Questions don’t repeat until the deck runs out.
-3. Answer them one by one at your own pace. In an automatic room you get 60 seconds per prompt, one shot. What you've typed sends itself at 0, and each prompt starts generating the moment it's sent. In an upload room, copy each prompt to your favorite image generator and upload the result within three minutes.
+3. Answer them one by one at your own pace. With the shared runner you get 60 seconds per prompt, one shot. What you've typed sends itself at 0, and each prompt starts generating the moment it's sent. In an upload room you have three minutes per question to write and draw. [Connect your own Codex](#use-your-own-codex) or upload a picture from your favorite image generator.
 4. When everyone has finished question 5, voting goes question by question. Pick another player’s image within 45 seconds. Tap a picture to enlarge it. Each vote earns 100 points. Names and prompts appear once everyone votes or time runs out, and the host moves on. Voting on a question waits up to 90 seconds for late pictures. A question with fewer than two pictures is skipped.
 5. Highest total after 5 questions wins. Tied players share the win. The host can start a rematch with the same group.
+
+## Use your own Codex
+
+One Cloud task draws your five answers. You write prompts and vote in the game. Players who prefer to upload their own pictures can play in the same room. This works with the shared runner offline.
+
+1. Host an upload game. If **Use the shared Codex runner** appears, uncheck it. Join on your phone as usual.
+2. Tap **Connect Codex** and **Copy Codex task**. Paste it into a fresh [Codex Cloud task](https://learn.chatgpt.com/docs/cloud) and send. Keep the copied text private. It contains a single-use pairing code valid for five minutes.
+3. Return to the same game tab. Wait for **Your Codex is connected** before starting the first question. Each player connects separately, including the host. A shared display cannot pair.
+4. Write your prompt and tap **Draw & submit** early enough for generation to finish. The next question appears when the picture arrives. **Upload myself** disconnects the task and keeps your prompt. If the task stops, reconnect or upload manually before time runs out.
+5. Pair again on the rules screen for a rematch. The previous task loses access at the end of your writing phase.
+
+This is experimental. Use a Cloud environment with [built-in image generation](https://learn.chatgpt.com/docs/image-generation), Node 20.9 or newer, npm access and HTTPS access to the game host. Generation uses your account's allowance. If Codex needs approval or pauses, check the Cloud task. No API key, shared runner credentials or MCP installation is required.
+
+The copied task asks Codex to fetch [generator.mjs](generator.mjs) from the game's guest route, verify its SHA-256 and install Sharp in a fresh directory. The helper exchanges the code for a private, seat-specific credential stored in `.promptionary-session`. It polls for your submitted answer, then Codex draws and uses the helper to return a bounded JPEG. Your card, answer and generated image may remain in your own Cloud task after game cleanup. Use a fresh task without unrelated files or secrets.
 
 ## Play on a TV
 
