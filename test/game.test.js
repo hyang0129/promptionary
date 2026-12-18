@@ -120,6 +120,9 @@ test("Codex CLI isolation, image conversion and hard cutoff", async (t) => {
 set -e
 test -z "${"$"}RUNNER_SECRET"
 test -z "${"$"}OPENAI_API_KEY"
+test "$3" = "--image"
+test -f "$4"
+test "$(basename "$4")" = "p001.jpg"
 cat >/dev/null
 id=11111111-1111-1111-1111-111111111111
 dir="$CODEX_HOME/generated_images/$id"
@@ -130,7 +133,7 @@ echo '{"type":"thread.started","thread_id":"11111111-1111-1111-1111-111111111111
     { mode: 0o700 },
   );
   const result = await generate(
-    { deadline: Date.now() + 10000 },
+    { deadline: Date.now() + 10000, photo: "p001" },
     { home, binary },
   );
   assert.ok(result.startsWith("/9j/"));
@@ -373,4 +376,95 @@ test("display room: the host plays on a phone, the TV can only watch", async (t)
   assert.equal((await post("start", host)).phase, "write");
   assert.equal((await state()).step, 0);
   assert.equal((await post("guest/state", players[1])).layout, "gallery");
+});
+
+test("picture pools, mixed hands, reference delivery and runner agreement", async (t) => {
+  const mf = new Miniflare(options);
+  t.after(() => mf.dispose());
+  const url = String(await mf.ready);
+  const call = async (path, body = {}) => {
+    const res = await fetch(url + "api/" + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return res.ok ? res.json() : res.status;
+  };
+  const vm = client(url, "local-runner");
+  await vm("ping");
+  const { default: photos } = await import("../photos.json", {
+    with: { type: "json" },
+  });
+  assert.equal(photos.length, 100);
+  for (const field of ["id", "question", "source"])
+    assert.equal(new Set(photos.map((x) => x[field])).size, 100);
+  for (const p of photos) {
+    assert.ok(
+      p.author && p.subject && p.license && p.url.startsWith("https://"),
+    );
+    const response = await fetch(url + "api/guest/photo/" + p.id + ".jpg");
+    assert.equal(response.headers.get("content-type"), "image/jpeg");
+    const meta = await sharp(
+      Buffer.from(await response.arrayBuffer()),
+    ).metadata();
+    assert.ok(meta.width >= 100 && meta.height >= 90);
+  }
+  assert.equal(
+    await call("create", { mode: "pictures", name: "A", packs: [] }),
+    400,
+  );
+  for (const [mode, n] of [
+    ["mixed", 2],
+    ["pictures", 5],
+  ]) {
+    const host = await call("create", {
+      mode,
+      name: "A",
+      auto: true,
+      packs: ["Celebrity"],
+      layout: "gallery",
+    });
+    const players = [host];
+    for (const name of ["B", "C"])
+      players.push(await call("join", { code: host.code, name }));
+    const ids = new Set();
+    for (let game = 0; game < 2; game++) {
+      await call("start", host);
+      let seen = 0;
+      for (let step = 0; step < 5; step++) {
+        const states = await Promise.all(players.map((p) => call("state", p)));
+        const s = states[0];
+        assert.equal(s.mode, mode);
+        if (s.photo) {
+          assert.equal(s.photo.pack, "Celebrity");
+          assert.equal(s.question, s.photo.question);
+          assert.ok(!ids.has(s.photo.id));
+          ids.add(s.photo.id);
+          seen++;
+        } else assert.ok(cards.includes(s.question));
+        for (const [i, p] of players.entries()) {
+          assert.deepEqual(states[i].photo, s.photo);
+          await call("submit", { ...p, step, prompt: "comic", photo: "p999" });
+          const claim = await vm("claim");
+          assert.equal(claim.photo, s.photo?.id);
+          assert.equal(claim.question, s.question);
+          await vm("result", { id: claim.id, image: "/9j/AA==" });
+        }
+      }
+      assert.equal(seen, n);
+      for (let i = 0; i < 5; i++) {
+        const s = await call("state", host);
+        assert.equal(s.phase, "vote");
+        for (const p of players) {
+          const { mine } = await call("state", p);
+          await call("vote", {
+            ...p,
+            id: s.entries.find((e) => e.id !== mine).id,
+          });
+        }
+        assert.deepEqual((await call("state", host)).photo, s.photo);
+        await call("start", host);
+      }
+    }
+  }
 });

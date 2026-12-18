@@ -1042,3 +1042,137 @@ small {
     height: 65svh;
   }
 }
+
+select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  background: white;
+  font: inherit;
+  color: inherit;
+  border: 2px solid;
+  border-radius: 12px;
+  padding: 12px;
+}
+#custom summary {
+  cursor: pointer;
+  color: var(--purple);
+  font-size: 0.9rem;
+}
+#filters fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+#filters label {
+  margin: 4px 0;
+}
+.reference {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--paper);
+  padding: 6px 12px;
+  margin: 8px auto 14px;
+  border: 2px solid var(--ink);
+  font-size: 1rem;
+  cursor: zoom-in;
+  text-align: left;
+}
+.reference img {
+  width: min(30vw, 140px);
+  height: min(18svh, 144px);
+  object-fit: contain;
+  border-radius: 8px;
+}
+.reference small {
+  font-size: 0.72rem;
+}
+.round-head .reference {
+  width: 100%;
+  margin: 4px 0 8px;
+  justify-content: start;
+}
+.round-head .reference img {
+  width: 68px;
+  height: 68px;
+}
+.with-photo .round-head h2 {
+  font-size: 1rem;
+}
+.with-photo .choices:not(.expanded) button {
+  height: clamp(98px, 14.5svh, 200px);
+}
+#source {
+  max-height: 90svh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#source img {
+  display: block;
+  width: 100%;
+  height: 36svh;
+  object-fit: contain;
+  margin: 12px auto;
+}
+#source a {
+  color: #5022bc;
+}
+#source small {
+  margin: 10px 0;
+}
+.wall-body {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.with-photo .wall-body {
+  grid-template-columns: 21% minmax(0, 1fr);
+  gap: 2vw;
+}
+.tv-photo {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1vh;
+}
+.tv-photo img {
+  width: 100%;
+  height: min(36vh, 21vw);
+  object-fit: contain;
+  border-radius: 1vw;
+  background: var(--paper);
+  border: 0.2vw solid var(--ink);
+}
+.tv-photo small {
+  font: 1.3vw Fredoka;
+  color: var(--ink);
+}
+.writing .tv-photo img {
+  height: 24vh;
+  width: 26vw;
+}
+.with-photo .writing h2 {
+  font-size: min(3vw, 5vh);
+  margin: 0 0 1vh;
+}
+.with-photo .writing p {
+  font-size: 2.2vw;
+  margin: 1vh 0;
+}
+.with-photo .writing .timer {
+  margin-bottom: 1vh;
+}
+.with-photo .writing .lineup > div {
+  font-size: 1.6vw;
+  padding: 0.65vh 1vw;
+}
+@media (max-height: 560px) {
+  .with-photo .round-head {
+    position: static;
+  }
+}

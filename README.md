@@ -56,3 +56,22 @@ Open http://127.0.0.1:3000 in three separate tabs. Locally every tab is signed i
 Run `npm run build` to produce a single module at `dist/worker.mjs`. The module includes all static assets. Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in your shell with Worker edit access. Run `npm run deploy` to update the existing Worker. Each deploy starts a fresh game object, so rooms open at the time end; deploy between games. Use `npm run deploy -- --first` only for a new Worker to apply the initial SQLite migration. Enable the workers.dev route or add a custom domain in Workers & Pages → promptionary → Settings → Domains & Routes. The browser uses same-origin API paths and builds invites from the current domain.
 
 The deployment script preserves Worker secrets: RUNNER_SECRET, ACCESS_TEAM (`shiny-queen-3ffa.cloudflareaccess.com`) and ACCESS_AUD (the promptionary Access app's AUD tag). Without both ACCESS values every API call is refused. A second Access app on `/api/vm` bypasses sign-in for the runner, which RUNNER_SECRET guards. Never commit credentials, host keys or Codex auth files.
+
+## Picture rounds
+
+In **Host game**, choose **Mixed** for three text and two photo prompts or **Picture Party** for five photos. Classic text is the default. Expand **Choose packs and formats** to narrow the pool. Choices apply to all seats and rematches. Every pack is curated, including Headlines, which is a snapshot rather than a live feed.
+
+Tap the reference to enlarge it, view attribution or save it. In upload mode attach the saved photo to the copied prompt in your generator. In automatic mode the runner attaches the corresponding bundled JPEG. The output is a new fictional frame. Precise pixel preservation and a consistent likeness are not guaranteed.
+
+### Card selection
+
+Use recognizable references with a clear subject at phone size. Give the player enough context to play without identifying the person. Choose a format by the joke the player supplies.
+
+- **What happens next?** Freeze an action or set one in motion in the question. Leave multiple possible visual consequences.
+- **Zoom out** uses a tight frame. Ask for an unexpected setting or a second subject outside it.
+- **Fill the blank** gives the player an open slot in a written setup next to a photo. The completed image shows their answer.
+- **Replace it** identifies a visible prop or feature to swap while preserving the rest of the scene.
+
+Use playful fictional setups. Avoid tragedy, accusations and invented news claims. Review topical cards for stale references when refreshing the deck. Give each new reference a new stable ID, include creator, source and license in [photos.json](photos.json), and put a resized JPEG in photos/. These Wikimedia Commons images retain their individual licenses. Follow the source links for original titles, licensing and attribution details. The game serves the bundled copies without contacting third-party image hosts during play.
+
+Update the runner checkout and restart its service before publishing a deck change. Test with `npm test` and `npm run build`.
