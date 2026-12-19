@@ -34,7 +34,7 @@ async function bot(name) {
   console.log(name, "joined", code);
   for (;;) {
     const s = await post("state", me);
-    if (s.phase === "write" && s.step < s.total) {
+    if (s.phase === "write" && s.step < (s.roundEnd ?? s.total)) {
       await new Promise((r) => setTimeout(r, 3000 + Math.random() * 5000));
       const prompt = `${s.question.replace(/\?$/, "")}: answered ${pick(styles)}`;
       await post("submit", {

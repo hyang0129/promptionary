@@ -1,6 +1,6 @@
 # What should we playtest?
 
-The live game uses the gallery. Everyone works at once, odd player counts work, and the host can explain voting in one sentence. A six-player match needs 18 successful generations. If an entry misses the deadline, its author can still vote. Fewer than two images triggers a replay.
+The live game uses the gallery. Everyone works at once, odd player counts work, and the host can explain voting in one sentence. A six-player match needs 54 successful generations, 18 per round. If an entry misses the deadline, its author can still vote. Fewer than two images triggers a replay.
 
 ## Alternatives
 

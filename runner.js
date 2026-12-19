@@ -157,10 +157,15 @@ export async function runOne(post, render = generate) {
 async function processJob(post, job, start, render) {
   job.deadline = Math.min(job.deadline, start + job.remaining, start + 120000);
   let image;
+  // A round's first picture should be ready by the time players send their
+  // third prompt: about 120 s when they use every second of two 60 s timers.
+  const took = () =>
+    `queued ${Math.round((job.queued ?? 0) / 1000)}s, drew ${Math.round((Date.now() - start) / 1000)}s`;
   try {
     image = await render(job);
+    console.log("Picture ready", job.id, took());
   } catch (e) {
-    console.warn("Generation failed", job.id, e.message);
+    console.warn("Generation failed", job.id, e.message, took());
   }
   const left = job.deadline - Date.now();
   if (left > 0)
