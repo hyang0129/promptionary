@@ -121,16 +121,23 @@ test("only the last writer or voter gets nudged", async (t) => {
 test("a vote timeout gives every picture zero votes and empty rounds still appear", async (t) => {
   const { post, tv, players, upload } = await game(t);
   for (const p of players) await upload(p, 0);
-  const vote = await post("state", { ...tv, jump: 4 * 180000 + 3000 });
+  const vote = await post("state", { ...tv, jump: 2 * 180000 + 3000 });
   assert.equal(vote.phase, "vote");
   const reveal = await post("state", { ...tv, jump: 45000 });
   assert.equal(reveal.phase, "reveal");
   assert.ok(reveal.entries.every((e) => e.votes === 0));
-  const end = await post("state", { ...tv, jump: 12000 });
+  // Questions 2 and 3 have no pictures, so round 2 starts writing at once.
+  const next = await post("state", { ...tv, jump: 12000 });
+  assert.equal(next.phase, "write");
+  assert.equal(next.step, 3);
+  assert.equal(next.until - next.now, 180000);
+  // Nobody answers rounds 2 and 3.
+  await post("state", { ...tv, jump: 3 * 180000 + 3000 });
+  const end = await post("state", { ...tv, jump: 3 * 180000 + 3000 });
   assert.equal(end.phase, "final");
   assert.deepEqual(
     end.recap.map((round) => round.entries.length),
-    [3, 0, 0, 0, 0],
+    [3, 0, 0, 0, 0, 0, 0, 0, 0],
   );
   assert.ok(end.recap[0].entries.every((e) => e.votes === 0));
 });
@@ -138,12 +145,13 @@ test("a vote timeout gives every picture zero votes and empty rounds still appea
 test("TV and phone share one reveal deadline and a final recap limited to the display", async (t) => {
   const { post, tv, host, players, state, upload, voteAll } = await game(t);
   const questions = [];
-  for (let i = 0; i < 5; i++) {
-    questions.push((await state(host)).question);
-    for (const seat of players) await upload(seat, i);
-  }
   const answers = [];
-  for (let q = 0; q < 5; q++) {
+  for (let q = 0; q < 9; q++) {
+    if (q % 3 === 0)
+      for (let i = q; i < q + 3; i++) {
+        questions.push((await state(host)).question);
+        for (const seat of players) await upload(seat, i);
+      }
     const vote = await state(tv);
     assert.equal(vote.phase, "vote");
     assert.equal(vote.q, q);
@@ -175,13 +183,22 @@ test("TV and phone share one reveal deadline and a final recap limited to the di
       ]);
       assert.ok(both.every((s) => s.q === 1 && s.phase === "vote"));
       moved = both[0];
+    } else if (q === 2) {
+      // The end of a round goes back to writing, worth double in round 3.
+      moved = await post("next", { ...host, ...step });
+      assert.equal(moved.phase, "write");
+      assert.equal(moved.worth, 100);
+    } else if (q === 5) {
+      moved = await post("next", { ...tv, ...step });
+      assert.equal(moved.phase, "write");
+      assert.equal(moved.worth, 200);
     } else if (q === 1) {
       assert.equal(
         (await post("state", { ...tv, jump: 11999 })).phase,
         "reveal",
       );
       moved = await post("state", { ...players[1], jump: 1 });
-    } else if (q === 2) moved = await post("next", { ...host, ...step });
+    } else if (q % 2) moved = await post("next", { ...host, ...step });
     else moved = await post("next", { ...tv, ...step, jump: 12000 });
     assert.equal(moved.q, q + 1);
     assert.equal((await post("next", { ...host, ...step })).q, q + 1);
@@ -189,7 +206,8 @@ test("TV and phone share one reveal deadline and a final recap limited to the di
   assert.equal(await post("start", host), 400);
   const end = await post("guest/state", tv);
   assert.equal(end.phase, "final");
-  assert.ok(end.players.every((p) => p.score === 500));
+  // 6 questions at 100 points, 3 at 200.
+  assert.ok(end.players.every((p) => p.score === 1200));
   assert.deepEqual(
     end.recap,
     questions.map((question, i) => ({ question, entries: answers[i] })),

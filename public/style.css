@@ -1630,3 +1630,7 @@ progress {
 .generator .checkmark {
   color: #086842;
 }
+.double {
+  color: var(--purple);
+  white-space: nowrap;
+}

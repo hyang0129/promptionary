@@ -1,16 +1,16 @@
 # Promptionary
 
-[Join as a guest](https://promptionary.hooong-yang.workers.dev/play) · [Host a game](https://promptionary.hooong-yang.workers.dev) · 3–8 players · 5 questions a game · 2 decks of 100 text cards and 100 illustrated setups
+[Join as a guest](https://promptionary.hooong-yang.workers.dev/play) · [Host a game](https://promptionary.hooong-yang.workers.dev) · 3–8 players · 3 rounds of 3 questions, last round double · 2 decks of 100 text cards and 100 illustrated setups
 
 Everyone sees the same question, like **What’s just outside the frame of this luxury rental listing?** You write an image prompt. The room votes on the anonymous pictures, then finds out who wrote what.
 
 ## Play
 
 1. Sign in and pick **Host game**. To play here, enter a nickname and create a room. For a TV, see below. Guests can scan the guest QR, open the invite link or enter the five-letter room code at [the guest page](https://promptionary.hooong-yang.workers.dev/play). All three work without Google sign-in. Keep the host tab open.
-2. Tap **Start game** to show the rules, then **Start question 1** when everyone’s ready. Everyone gets the same 5 questions from a shuffled deck. Questions don’t repeat until the deck runs out.
+2. Tap **Start game** to show the rules, then **Start round 1** when everyone’s ready. A game has 3 rounds of 3 questions. Everyone gets the same 9 questions from a shuffled deck. Questions don’t repeat until the deck runs out.
 3. Answer them one by one at your own pace. With [the host’s Codex](#one-cloud-task-for-the-room) or the shared runner you get 60 seconds per prompt. What you've typed sends itself at 0. In an upload room you have three minutes per question to write and draw. [Connect your own Codex](#use-your-own-codex) or upload a picture from your favorite image generator.
-4. When everyone has finished question 5, voting goes question by question. Pick another player’s image within 45 seconds. Tap a picture to enlarge it. Each vote earns 100 points. The last person still writing or voting gets a reminder on their phone. The shared runner gets up to 90 seconds for late pictures. A question with fewer than two pictures is skipped.
-5. Names and prompts appear for 12 seconds once everyone votes or time runs out. The host can advance early from their phone or the signed-in TV. Highest total after 5 questions wins. Tied players share the win. The host can start a rematch with the same group.
+4. When everyone has finished the round’s third question, voting goes question by question. Pick another player’s image within 45 seconds. Tap a picture to enlarge it. Each vote earns 100 points, or 200 in round 3. The last person still writing or voting gets a reminder on their phone. The shared runner gets up to 90 seconds for late pictures. A question with fewer than two pictures is skipped.
+5. Names and prompts appear for 12 seconds once everyone votes or time runs out. The host can advance early from their phone or the signed-in TV. After a round’s third reveal the next round’s writing starts. Highest total after 3 rounds wins. Tied players share the win. The host can start a rematch with the same group.
 
 ## One Cloud task for the room
 
@@ -18,15 +18,15 @@ The host can run the whole game from a single Codex Cloud task, even when the sh
 
 1. Choose **Host game** → **Who draws the pictures?** → **My Codex Cloud · whole room**. Create a room. For a TV game, scan the host QR and do the next step on your signed-in phone.
 2. Tap **Copy instructions** → **Open Codex**. Paste and send once in a fresh Cloud task with built-in image generation, Node 24.14+, curl, npm and outbound HTTPS access to the game. The private, single-use code expires in five minutes. Share only the game invite with guests.
-3. Return to the game tab. Wait for **Room Codex connected**, invite friends and start with 3–8 players. Keep the task running. Everyone writes five prompts and votes in the browser.
+3. Return to the game tab. Wait for **Room Codex connected**, invite friends and start with 3–8 players. Keep the task running. Everyone writes nine prompts and votes in the browser.
 4. The task gets one shuffled batch per question once everyone has answered it or timed out. Players can keep writing while it draws. It gets the question, illustration if applicable, and anonymous answers. The game matches each returned picture to its author. Pictures can take several minutes, especially if the task draws them one at a time.
 5. At voting time, the game allows three minutes per outstanding picture for that question. The host can **Skip unfinished pictures**. If the task stops, copy new instructions into a new task to resume unfinished work. **Disconnect task** revokes the old connection. A rematch needs fresh pairing on the rules screen.
 
-**Experimental.** One full game can use up to 40 pictures from the host’s allowance. Replacing a task can repeat work still in progress. Only invite people you trust. The host’s Cloud task may show and retain guest prompts and images before and after voting. Use a clean environment without unrelated files or secrets. Cloud approvals, connection issues or usage limits can interrupt generation.
+**Experimental.** One full game can use up to 72 pictures from the host’s allowance. Replacing a task can repeat work still in progress. Only invite people you trust. The host’s Cloud task may show and retain guest prompts and images before and after voting. Use a clean environment without unrelated files or secrets. Cloud approvals, connection issues or usage limits can interrupt generation.
 
 ## Use your own Codex
 
-One Cloud task draws your five answers. You write prompts and vote in the game. Players who prefer to upload their own pictures can play in the same room. This works with the shared runner offline.
+One Cloud task draws your nine answers. You write prompts and vote in the game. Players who prefer to upload their own pictures can play in the same room. This works with the shared runner offline.
 
 1. In **Host game**, choose **Each player · Codex or upload**. Join on your phone as usual.
 2. Tap **Copy instructions**, then **Open Codex**. Paste into a new [Cloud task](https://learn.chatgpt.com/docs/cloud) and send. If asked, choose the default environment. The instructions contain a private, single-use code valid for five minutes. If it expires, tap **Copy new instructions** and use the new text.
@@ -45,7 +45,7 @@ In **Host game**, choose **Text** or **Mixed**, then pick a **Text deck**. Every
 - **Original** is the default. Play the original 100 open questions and visual challenges.
 - **Party Blanks** has 100 new, family-friendly fill-ins inspired by Cards Against Humanity topics. Each one leaves the visual punchline to you. For example, “I’m brushing my teeth. My reflection is busy ___.” See the [selection notes and source index](PARTY.md).
 
-**Mixed** draws three cards from the chosen deck and two illustrations. **Picture Party** only uses illustrations, so the text deck selector is hidden.
+**Mixed** puts one illustration and two cards from the chosen deck in each round. **Picture Party** only uses illustrations, so the text deck selector is hidden.
 
 ## Player layouts
 
@@ -83,7 +83,7 @@ The home page (`/`) and hosting use Google sign-in through Cloudflare Access. Th
 
 Share `/play` with guests. Access allows `/play` and `/api/guest/*` without sign-in. Guests enter a nickname and room code. The QR and copied invite prefill the code and include a key that the Worker checks against the room. Guest joins share a limit of 20 attempts per IP per minute across all rooms, including failed attempts. After joining, players use their own seat token. Guests cannot create a room, claim the host seat, pair a task for the room, start play or access the runner API.
 
-Only invite people you trust. The gallery shows submissions directly to everyone in the room. There is no pre-screening for streams. Anyone who knows the five-letter code can join an open lobby. Keep room codes, QR codes and invite links off public streams. Reload the same tab to reconnect. Closing it can lose your seat. Rooms expire three hours after creation. Images are removed when the next round starts or during expiry cleanup. In automatic rooms the question and prompt go to the configured VM and Codex.
+Only invite people you trust. The gallery shows submissions directly to everyone in the room. There is no pre-screening for streams. Anyone who knows the five-letter code can join an open lobby. Keep room codes, QR codes and invite links off public streams. Reload the same tab to reconnect. Closing it can lose your seat. Rooms expire three hours after creation. Images are removed when the next game starts or during expiry cleanup. In automatic rooms the question and prompt go to the configured VM and Codex.
 
 ## Development
 

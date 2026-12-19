@@ -18,14 +18,20 @@ const shuffle = (list) => {
 };
 const clean = (s, n) => (typeof s === "string" ? s.trim().slice(0, n) : "");
 const ttl = 3 * 3600000;
-// A game: everyone writes the same QUESTIONS prompts one by one, each sent to the runner on submit, then the room votes
-// question by question. WAIT caps how long a question's voting waits on late pictures.
-const QUESTIONS = 5,
+// A game is ROUNDS rounds. In each round everyone writes the same PER_ROUND prompts one by one, each sent to the
+// runner on submit, then the room votes question by question before the next round's writing starts. The last round
+// scores double. WAIT caps how long a question's voting waits on late pictures.
+const ROUNDS = 3,
+  PER_ROUND = 3,
+  QUESTIONS = ROUNDS * PER_ROUND,
+  POINTS = 100,
   VOTE = 45000,
   REVEAL = 12000,
   WAIT = 90000,
   // A single Cloud task may have to draw the whole table sequentially.
   CLOUD_PER_PICTURE = 180000,
+  // A shared-runner job outlives its question only to bound a stuck queue.
+  JOB_TTL = 600000,
   GRACE = 3000;
 const guests = [
   "config",
@@ -44,6 +50,10 @@ const guests = [
   "task",
   "finish",
 ];
+const roundOf = (q) => Math.floor(q / PER_ROUND);
+// The step a player stops writing at until the room has voted on this round.
+const roundEnd = (r) => (roundOf(r.q) + 1) * PER_ROUND;
+const worth = (q) => (roundOf(q) === ROUNDS - 1 ? 2 : 1) * POINTS;
 const connected = (g, now) => g?.secret && now - g.seen < 30000;
 function pending(r, q) {
   return r.players
@@ -53,6 +63,7 @@ function pending(r, q) {
 function needsCloud(r) {
   return (
     ["lobby", "rules", "write"].includes(r.phase) ||
+    (r.phase !== "final" && roundOf(r.q) < ROUNDS - 1) ||
     r.players.some((x) => x.entries.some((e) => e?.status === "waiting"))
   );
 }
@@ -76,14 +87,16 @@ const pictureOptions = {
 };
 function deal(r) {
   r.gameId = id();
-  const count = r.mode === "pictures" ? QUESTIONS : r.mode === "mixed" ? 2 : 0;
+  // Mixed games put one illustration in every round.
+  const count = r.mode === "pictures" ? PER_ROUND : r.mode === "mixed" ? 1 : 0;
   const textPool = r.textDeck === "party" ? partyCards : cards;
   const pool = photos.filter(
     (p) => r.packs?.includes(p.pack) && r.formats?.includes(p.format),
   );
   const hand = [];
+  r.questions = [];
   for (let i = 0; i < QUESTIONS; i++) {
-    const picture = i < count;
+    const picture = i % PER_ROUND < count;
     const key = picture ? "photoDeck" : "deck";
     if (!r[key]?.length) {
       // At a deck boundary, put cards already dealt this round at the bottom.
@@ -94,8 +107,9 @@ function deal(r) {
       ];
     }
     hand.push(r[key].pop());
+    if (hand.length % PER_ROUND === 0)
+      r.questions.push(...shuffle(hand.slice(-PER_ROUND)));
   }
-  r.questions = shuffle(hand);
 }
 const lookup = (id) => photos.find((p) => p.id === id);
 // Validate Cloudflare Access for signed-in routes. Guests and the runner have
@@ -350,7 +364,7 @@ export class Party extends DurableObject {
     const q = r.phase === "write" ? me.step : r.q;
     if (
       !["write", "vote", "reveal"].includes(r.phase) ||
-      q >= QUESTIONS ||
+      q >= roundEnd(r) ||
       b.q !== q ||
       b.gameId !== (r.gameId ?? r.expires)
     )
@@ -455,10 +469,18 @@ export class Party extends DurableObject {
     }
   }
   // Voting for question q: wait for its pictures, skip it with fewer than two.
+  // Moving past a round's last question starts the next round's writing.
   open(r, q, now) {
+    const nextRound = r.phase !== "write" && q % PER_ROUND === 0;
     r.q = q;
     r.order = [];
     for (const x of r.players) delete x.vote;
+    if (nextRound && q < QUESTIONS) {
+      r.phase = "write";
+      r.until = 0;
+      for (const x of r.players) x.stepUntil = now + r.per;
+      return;
+    }
     r.phase = q < QUESTIONS ? "wait" : "final";
     const budget = r.hostCloud
       ? pending(r, q).length * CLOUD_PER_PICTURE
@@ -477,11 +499,12 @@ export class Party extends DurableObject {
       if (x.generator?.expires <= now) x.generator = { expired: true };
     if (r.phase === "write") {
       // a missed prompt is skipped; GRACE lets the browser's auto-submit at 0s land
+      const end = roundEnd(r);
       for (const x of p)
-        while (x.step < QUESTIONS && now >= x.stepUntil + GRACE) {
+        while (x.step < end && now >= x.stepUntil + GRACE) {
           this.nextStep(x, x.stepUntil + r.per);
         }
-      if (p.every((x) => x.step >= QUESTIONS)) this.open(r, 0, now);
+      if (p.every((x) => x.step >= end)) this.open(r, end - PER_ROUND, now);
     }
     while (r.phase === "wait") {
       const es = p.map((x) => x.entries[r.q]).filter(Boolean);
@@ -505,7 +528,7 @@ export class Party extends DurableObject {
         if (!e) continue;
         e.position = r.order.indexOf(e.job);
         e.votes = p.filter((v) => v.vote && v.vote === e.job).length;
-        x.score += 100 * e.votes;
+        x.score += worth(r.q) * e.votes;
       }
       r.phase = "reveal";
       r.until = now + REVEAL;
@@ -591,6 +614,7 @@ export class Party extends DurableObject {
         !job?.claim ||
         job.id !== b.id ||
         r.phase !== "write" ||
+        x.step >= roundEnd(r) ||
         now >= x.stepUntil
       )
         reject("Picture expired.", 409);
@@ -718,6 +742,8 @@ export class Party extends DurableObject {
         prompt: e.prompt,
         deadline: job.deadline,
         remaining: job.deadline - now,
+        // How long the answer sat in the queue, for the runner's timing log.
+        queued: now - (job.deadline - JOB_TTL),
       });
     }
     if (a === "vm/result") {
@@ -764,7 +790,7 @@ export class Party extends DurableObject {
         mode !== "text" &&
         photos.filter(
           (p) => packs.includes(p.pack) && formats.includes(p.format),
-        ).length < (mode === "mixed" ? 2 : 5)
+        ).length < (mode === "mixed" ? ROUNDS : QUESTIONS)
       )
         reject("Choose more packs or formats to fill the round.");
       let code;
@@ -957,7 +983,7 @@ export class Party extends DurableObject {
     } else if (a === "submit" || a === "upload" || a === "draw") {
       if (
         r.phase !== "write" ||
-        me.step >= QUESTIONS ||
+        me.step >= roundEnd(r) ||
         b.step !== me.step ||
         r.auto !== (a === "submit")
       )
@@ -979,7 +1005,7 @@ export class Party extends DurableObject {
             "INSERT INTO jobs VALUES(?,?,?,0)",
             e.job,
             r.code,
-            now + 600000,
+            now + JOB_TTL,
           );
         me.entries[me.step] = e;
         this.nextStep(me, now + r.per);
@@ -1013,12 +1039,13 @@ export class Party extends DurableObject {
     this.advance(r, now);
     if (before !== JSON.stringify(r)) this.save(r);
     const writing = r.phase === "write";
+    const end = writing ? roundEnd(r) : undefined;
     const nudge =
       !!me &&
       ((writing &&
-        me.step < QUESTIONS &&
+        me.step < end &&
         !me.generator?.job &&
-        r.players.every((p) => p === me || p.step >= QUESTIONS)) ||
+        r.players.every((p) => p === me || p.step >= end)) ||
         (r.phase === "vote" &&
           !me.vote &&
           r.players.every((p) => p === me || p.vote)));
@@ -1032,9 +1059,12 @@ export class Party extends DurableObject {
             ...r.players.filter((x) => x.step === step).map((x) => x.stepUntil),
           )
         : me?.stepUntil;
-    const key = ["write", "wait", "vote", "reveal"].includes(r.phase)
-      ? r.questions[writing ? step : r.q]
-      : undefined;
+    // A player who has finished this round must not see the next round's cards.
+    const key =
+      ["write", "wait", "vote", "reveal"].includes(r.phase) &&
+      !(writing && step >= end)
+        ? r.questions[writing ? step : r.q]
+        : undefined;
     const photo = lookup(key);
     const pairing = controlsCloud ? r.generator : me?.generator;
     const waiting =
@@ -1087,6 +1117,11 @@ export class Party extends DurableObject {
       phase: r.phase,
       q: r.q,
       total: QUESTIONS,
+      rounds: ROUNDS,
+      perRound: PER_ROUND,
+      round: r.phase === "final" ? ROUNDS - 1 : roundOf(r.q ?? 0),
+      roundEnd: writing ? end : undefined,
+      worth: worth(r.phase === "final" ? 0 : (r.q ?? 0)),
       step,
       question: photo?.question ?? key,
       until: writing ? until : r.until,
@@ -1096,7 +1131,10 @@ export class Party extends DurableObject {
       pairingUntil: pairing?.expires,
       generator: generatorStatus(me, now),
       missed:
-        (!r.auto && writing && me?.step > 0 && !me.entries[me.step - 1]) ||
+        (!r.auto &&
+          writing &&
+          me?.step > end - PER_ROUND &&
+          !me.entries[me.step - 1]) ||
         undefined,
       draft: me?.draft,
       mine: me?.entries[r.q]?.job,
@@ -1105,7 +1143,7 @@ export class Party extends DurableObject {
         id: canManage ? x.id : undefined,
         name: x.name,
         score: x.score,
-        submitted: writing && x.step >= QUESTIONS,
+        submitted: writing && x.step >= end,
         progress: display && writing ? x.step : undefined,
         sent: display && writing ? !!x.entries[step] : undefined,
         voted: !!x.vote,
@@ -1113,7 +1151,13 @@ export class Party extends DurableObject {
       entries: r.order.map((id) => {
         const { x, e } = this.find(r, id);
         return r.phase === "reveal"
-          ? { id, name: x.name, prompt: e.prompt, votes: e.votes }
+          ? {
+              id,
+              name: x.name,
+              prompt: e.prompt,
+              votes: e.votes,
+              points: e.votes * worth(r.q),
+            }
           : { id };
       }),
     });
